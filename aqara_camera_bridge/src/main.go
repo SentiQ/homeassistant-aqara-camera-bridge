@@ -10,11 +10,13 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -176,18 +178,18 @@ func serve(ctx context.Context) error {
 	}
 
 	saveNames(namesPath, names)
-	broker, haveBroker := brokerConfig(ctx, o)
-	if !haveBroker {
-		logf("no MQTT broker: only the live view is available, no bell and motion entities")
-	}
 	warm := time.Duration(o.RingSeconds) * time.Second
 	hubs := map[string]*hub{}
+	var pubs []*publisher
 	perKind := map[*kind]int{}
 	for _, cam := range cams {
 		perKind[cam.kind]++
 	}
 	for _, cam := range cams {
 		logf("camera %q (%s) as %s", cam.title(), cam.Model, cam.slug)
+		if cam.kind.bell && perKind[cam.kind] > 1 {
+			logf("%s: device_id is %s", cam.title(), cam.DID)
+		}
 		ip, q, snap := o.HubIP, o.Quality, "snapshot.jpg"
 		if cam.kind.id != "g4" {
 			ip, q = "", o.G2HQuality
@@ -206,21 +208,18 @@ func serve(ctx context.Context) error {
 		}
 		h := newHub(c, cam, ip, cam.kind.quality(q), filepath.Join(dataDir, snap))
 		hubs[cam.slug] = h
-		var sink eventSink = logSink{h, warm}
-		if haveBroker {
-			p := newPublisher(broker, cam, h, warm)
-			h.onActive = func(b bool) { p.retain("livebild_aktiv", onOff(b)) }
-			h.onSnapshot = func(b []byte) { p.retain("image", b) }
-			p.retain("livebild_aktiv", onOff(false))
-			if b := h.snapshot(); b != nil {
-				p.retain("image", b)
-			}
-			p.client.Connect()
-			defer p.stop()
-			sink = p
+		p := newPublisher(cam, h, warm)
+		h.onActive = func(b bool) { p.retain("livebild_aktiv", onOff(b)) }
+		h.onSnapshot = func(b []byte) { p.retain("image", b) }
+		p.retain("livebild_aktiv", onOff(false))
+		if b := h.snapshot(); b != nil {
+			p.retain("image", b)
 		}
-		go pollEvents(ctx, c, cam, time.Duration(o.PollSeconds)*time.Second, sink)
+		pubs = append(pubs, p)
+		defer p.stop()
+		go pollEvents(ctx, c, cam, time.Duration(o.PollSeconds)*time.Second, p)
 	}
+	go connectBroker(ctx, o, pubs)
 
 	srv := &http.Server{Addr: httpAddr, Handler: handler(hubs)}
 	if ha := newHAClient(); ha != nil && o.CreateCams {
@@ -232,10 +231,45 @@ func serve(ctx context.Context) error {
 	defer srv.Close()
 	select {
 	case <-ctx.Done():
-		time.Sleep(300 * time.Millisecond)
+		closeHubs(hubs)
 		return nil
 	case err := <-fail:
 		return err
+	}
+}
+
+// connectBroker waits for a broker, which may start later than this app.
+func connectBroker(ctx context.Context, o options, pubs []*publisher) {
+	for n, wait := 0, brokerRetry; ; n, wait = n+1, min(wait*2, 5*time.Minute) {
+		if broker, ok := brokerConfig(ctx, o); ok {
+			for _, p := range pubs {
+				p.start(broker)
+			}
+			return
+		}
+		if n == 0 {
+			logf("no MQTT broker yet: only the live view is available, no bell and motion entities. I keep looking for one")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
+// brokerRetry is the first pause before looking for a broker again.
+var brokerRetry = 10 * time.Second
+
+// closeHubs says goodbye to the cameras, for at most two seconds.
+func closeHubs(hubs map[string]*hub) {
+	for _, h := range hubs {
+		h.close()
+	}
+	for end := time.Now().Add(2 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if !slices.ContainsFunc(slices.Collect(maps.Values(hubs)), (*hub).running) {
+			return
+		}
 	}
 }
 

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.5.1
+
+- Sensoren erscheinen auch dann, wenn der MQTT-Broker erst nach der App startet
+- Keine Meldung alter Bewegungen mehr, wenn eine Cloud-Abfrage zeitweise ausfällt
+- Bleibt das Bild stehen, während der Ton weiterläuft, wird es neu angefordert
+- Livebilder werden beim Beenden der App sauber geschlossen
+- Die Namen der Kameras überstehen einen Stromausfall beim Speichern
+- Das Protokoll nennt Kameras, die nicht unterstützt werden
+- Falsche und fehlende Angaben in Readme und Dokumentation korrigiert
+
 ## 0.5.0
 
 - Weitere Kameras, experimentell: Camera Hub G3, Camera E1, Camera Hub G5 Pro, Camera Hub G2H

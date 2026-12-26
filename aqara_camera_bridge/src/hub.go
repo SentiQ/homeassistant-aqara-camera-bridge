@@ -25,6 +25,7 @@ type hub struct {
 	subs    map[chan frame]bool
 	cancel  context.CancelFunc // set while a session runs
 	idle    *time.Timer
+	closed  bool    // the app is stopping
 	gop     []frame // since the last key frame, for instant start
 	lastErr string
 	base    *p2pCreds
@@ -58,11 +59,15 @@ func (h *hub) subscribe() chan frame {
 	for _, f := range h.gop {
 		ch <- f
 	}
-	h.subs[ch] = true
 	if h.idle != nil {
 		h.idle.Stop()
 		h.idle = nil
 	}
+	if h.closed {
+		close(ch)
+		return ch
+	}
+	h.subs[ch] = true
 	if h.cancel == nil {
 		ctx, cancel := context.WithCancel(context.Background())
 		h.cancel = cancel
@@ -93,19 +98,38 @@ func (h *hub) unsubscribe(ch chan frame) {
 	}
 }
 
+// close ends a running session for good, running tells when it is over.
+func (h *hub) close() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.closed = true
+	if h.cancel != nil {
+		h.cancel()
+	}
+}
+
+func (h *hub) running() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.cancel != nil
+}
+
 func (h *hub) logf(format string, a ...any) { logf("%s: "+format, append([]any{h.name}, a...)...) }
 
 func (h *hub) run(ctx context.Context) {
 	h.onActive(true)
 	started := time.Now()
 	err := h.session(ctx, func() { h.logf("live view started after %.1f s", time.Since(started).Seconds()) })
+	if ctx.Err() != nil {
+		err = nil // ended on purpose, also while still connecting
+	}
 	h.mu.Lock()
 	h.cancel()
 	h.cancel, h.gop, h.idle = nil, nil, nil
 	h.lastErr = ""
 	if err != nil {
 		h.lastErr = err.Error()
-	} else if len(h.subs) > 0 { // somebody joined while the session was closing
+	} else if len(h.subs) > 0 && !h.closed { // somebody joined while the session was closing
 		ctx, cancel := context.WithCancel(context.Background())
 		h.cancel = cancel
 		h.mu.Unlock()

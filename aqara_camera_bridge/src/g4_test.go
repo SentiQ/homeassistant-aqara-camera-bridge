@@ -5,10 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -162,6 +166,134 @@ func TestEvents(t *testing.T) {
 	step(5*time.Second, map[string]string{traitButton: "1@4"})
 	if s.rings != 2 {
 		t.Fatal(s)
+	}
+}
+
+// One of the two sources fails alone at the start: what it reports later is old.
+func TestEventsAfterOneSourceFailed(t *testing.T) {
+	s := &countSink{}
+	w := &watcher{sink: s, kind: kinds[1]}
+	now := time.Now()
+	step := func(want int, v map[string]string) {
+		t.Helper()
+		now = now.Add(5 * time.Second)
+		if w.update(now, v); s.motions != want {
+			t.Fatal(s.motions, "motions, want", want)
+		}
+	}
+	step(0, map[string]string{resCamMotion: "old"})
+	step(0, map[string]string{resCamMotion: "old", traitOccupancy: "1@1", traitHuman: ""})
+	step(1, map[string]string{resCamMotion: "old", traitOccupancy: "1@2", traitHuman: ""})
+	step(2, map[string]string{resCamMotion: "old", traitOccupancy: "1@2", traitHuman: "x@3"}) // first one ever
+}
+
+func TestDamagedNames(t *testing.T) {
+	path := t.TempDir() + "/cameras.json"
+	saveNames(path, map[string]string{"a": "g4"})
+	if n := loadNames(path); n["a"] != "g4" {
+		t.Error(n)
+	}
+	_ = os.WriteFile(path, []byte(`{"a":"g`), 0o600)
+	if n := loadNames(path); n == nil || len(n) != 0 {
+		t.Error(n)
+	}
+}
+
+// The broker shows up after the app: it must be found without a restart.
+func TestLateBroker(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if asked.Add(1) < 3 {
+			w.WriteHeader(400)
+			_, _ = w.Write([]byte(`{"result":"error","message":"Service not enabled"}`))
+			return
+		}
+		_, port, _ := net.SplitHostPort(l.Addr().String())
+		_, _ = fmt.Fprintf(w, `{"result":"ok","data":{"host":"127.0.0.1","port":%s}}`, port)
+	}))
+	defer srv.Close()
+	t.Setenv("SUPERVISOR_TOKEN", "x")
+	t.Setenv("G4_SUPERVISOR_URL", srv.URL)
+	old := brokerRetry
+	brokerRetry = 50 * time.Millisecond
+	defer func() { brokerRetry = old }()
+	p := newPublisher(camera{device{DID: simDID}, kinds[0], "g4"}, &hub{name: "x"}, 0)
+	p.retain("cloud", onOff(true)) // collected, nothing to send it to
+	p.motion()
+	connectBroker(t.Context(), options{}, []*publisher{p})
+	defer p.stop()
+	_ = l.(*net.TCPListener).SetDeadline(time.Now().Add(5 * time.Second))
+	c, err := l.Accept()
+	if err != nil {
+		t.Fatal("no connection to the broker:", err)
+	}
+	_ = c.Close()
+	if asked.Load() != 3 {
+		t.Error(asked.Load(), "requests")
+	}
+}
+
+// Stopping the app says goodbye to the camera and accepts no new viewer.
+func TestCloseEndsSession(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	ch := h.subscribe()
+	<-ch
+	closeHubs(map[string]*hub{"g4": h})
+	time.Sleep(200 * time.Millisecond)
+	if h.running() || g.stops.Load() != 1 {
+		t.Error("session still open", g.stops.Load())
+	}
+	for range ch {
+	}
+	if _, ok := <-h.subscribe(); ok {
+		t.Error("new viewer after the end")
+	}
+}
+
+// The first viewer gives up while the connection is being made, the next one
+// joins at that moment and must get a picture.
+func TestViewerAfterCancelledSetup(t *testing.T) {
+	startSim(t, 0)
+	h := testHub(t)
+	a := h.subscribe()
+	h.mu.Lock()
+	h.cancel()
+	h.mu.Unlock()
+	h.unsubscribe(a)
+	b := h.subscribe()
+	if _, ok := <-b; !ok {
+		t.Error("dropped")
+	}
+	h.unsubscribe(b)
+}
+
+func TestFrozenPictureWithSound(t *testing.T) {
+	g := startSim(t, 0)
+	g.frozen.Store(1)
+	ch := testHub(t).subscribe()
+	last := time.Time{}
+	var longest time.Duration
+	for end := time.Now().Add(9 * time.Second); time.Now().Before(end); {
+		f, ok := <-ch
+		if !ok {
+			t.Fatal("stream ended")
+		}
+		if f.video {
+			if !last.IsZero() {
+				longest = max(longest, time.Since(last))
+			}
+			last = time.Now()
+		}
+	}
+	t.Logf("longest pause %s", longest)
+	if g.frozen.Load() != 0 || longest < videoPause || longest > videoPause+time.Second {
+		t.Error("no recovery")
 	}
 }
 

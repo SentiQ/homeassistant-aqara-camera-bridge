@@ -44,8 +44,10 @@ type simG4 struct {
 	sent     atomic.Int32    // datagrams, first copies
 	ackPkts  atomic.Int32
 	acked    sync.Map
-	stall    atomic.Bool // stops after 3 s until a key frame is requested
-	drop     int         // lose every nth video datagram
+	frozen   atomic.Int32 // 1: the picture stops after 3 s, 2: it has stopped until a key frame is requested
+	stops    atomic.Int32 // sessions ended by the app
+	stall    atomic.Bool  // stops after 3 s until a key frame is requested
+	drop     int          // lose every nth video datagram
 	mu       sync.Mutex
 	appPub   []byte
 	ringTime atomic.Int64
@@ -347,6 +349,7 @@ func (g *simG4) client(ctx context.Context, peer *net.UDPAddr, search *net.UDPCo
 				qual.Store(q.Channel)
 			case cmdKeyframe:
 				wantKey.Store(true)
+				g.frozen.CompareAndSwap(2, 0)
 			case cmdSessionStart:
 				if !authed || started {
 					continue
@@ -358,6 +361,7 @@ func (g *simG4) client(ctx context.Context, peer *net.UDPAddr, search *net.UDPCo
 				data(0, lumiCommand(cmdSessionResp, 1, map[string]int{"code": 0}), false)
 				go g.play(ctx, media, &qual, &wantKey, data)
 			case cmdSessionStop:
+				g.stops.Add(1)
 				return
 			}
 		}
@@ -396,6 +400,12 @@ func (g *simG4) play(ctx context.Context, media []byte, qual *atomic.Int32, want
 					return
 				}
 			}
+			continue
+		}
+		if time.Since(begin) > 3*time.Second {
+			g.frozen.CompareAndSwap(1, 2)
+		}
+		if f.video && g.frozen.Load() == 2 {
 			continue
 		}
 		b, ch := g.avio(f, media), byte(1)

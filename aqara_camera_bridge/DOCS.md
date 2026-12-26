@@ -1,7 +1,8 @@
 # Aqara Camera Bridge
 
-Bringt Aqara-Kameras zusätzlich in Home Assistant. Die Kopplung mit Apple Home und
-HomeKit Secure Video bleibt, wie sie ist.
+Bringt Aqara-Kameras zusätzlich in Home Assistant. Die Kopplung mit Apple Home bleibt,
+wie sie ist. Dass HomeKit Secure Video auch während eines Livebilds weiter aufnimmt, ist bei
+der G4 bestätigt, bei den übrigen Kameras noch nicht.
 
 Erprobt sind die Doorbell G4 und der Camera Hub G2H Pro. Experimentell dabei sind Camera
 Hub G3, Camera E1, Camera Hub G5 Pro und Camera Hub G2H: Sie sprechen dasselbe Protokoll,
@@ -74,12 +75,15 @@ Apple Home nachsehen, ob der Clip vorhanden ist.
 |---|---|
 | `code 810` | E-Mail oder Passwort falsch. Nächster Versuch nach 15 Minuten oder Neustart. |
 | `no supported camera in this Aqara account` | Falsche Region, falsches Konto oder Einladung ins Zuhause nicht angenommen. Oder das Modell wird nicht unterstützt, dann nennt die Meldung es. |
-| `did not answer on the local network` | Gong oder Kamera nicht erreichbar. `hub_ip` oder `g2h_ip` setzen, bei VLANs UDP zwischen beiden erlauben. |
+| `no MQTT broker yet` | Kein Broker gefunden, deshalb fehlen Klingel und Sensoren. Die App sucht weiter. Prüfe, ob Mosquitto läuft, oder trage `mqtt_url` ein. |
+| `cameras this app does not support` | Diese Modelle überspringt die App. |
+| `did not answer on the local network` | Gong oder Kamera nicht erreichbar. `hub_ip` (G4) oder `g2h_ip` (G2H Pro) setzen, bei VLANs UDP zwischen beiden erlauben. Beide gelten nur bei genau einer Kamera dieses Modells. Mehrere gleiche und die übrigen Modelle findet die App nur im selben Netz. |
 | `accepted the login but sent no video` | G4: Außenteil nicht erreichbar oder Batterie leer. G2H Pro: Kamera in der App ausgeschaltet (Ruhemodus). |
 
 ## Entfernen
 
-App deinstallieren und die Kameras löschen. An den Geräten bleibt nichts zurück.
+App deinstallieren, dann in Home Assistant die Kameras (Generic Camera) und die Geräte unter
+MQTT löschen. An den Kameras selbst bleibt nichts zurück.
 
 ## Herkunft
 

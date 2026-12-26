@@ -295,13 +295,16 @@ func (c *cloud) listDevices(ctx context.Context) (devices []device, homes []stri
 func (c *cloud) findCameras(ctx context.Context, g4ID string, names map[string]string) ([]camera, error) {
 	devices, homes, err := c.listDevices(ctx)
 	found := pickCameras(devices, g4ID, names)
-	if len(found) == 0 && err == nil {
-		var other []string
-		for _, d := range devices {
-			if strings.HasPrefix(d.Model, "lumi.camera.") {
-				other = append(other, d.Name+" = "+d.Model)
-			}
+	var other []string
+	for _, d := range devices {
+		if strings.HasPrefix(d.Model, "lumi.camera.") && kindOf(d.Model) == nil {
+			other = append(other, d.Name+" = "+d.Model)
 		}
+	}
+	if len(found) > 0 && len(other) > 0 {
+		logf("cameras this app does not support: %s", strings.Join(other, ", "))
+	}
+	if len(found) == 0 && err == nil {
 		err = fmt.Errorf("no supported camera in this Aqara account (region %s, %d homes: %s; %d devices; other cameras: %s)",
 			c.region, len(homes), strings.Join(homes, ", "), len(devices), strings.Join(other, ", "))
 	}

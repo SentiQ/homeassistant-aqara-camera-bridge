@@ -346,6 +346,7 @@ const (
 	firstFrameTimeout = 25 * time.Second
 	stallTimeout      = 10 * time.Second
 	pauseLimit        = 400 * time.Millisecond
+	videoPause        = 2 * time.Second // while sound still arrives
 	qualityWait       = 4 * time.Second
 )
 
@@ -401,8 +402,9 @@ func (s *session) stream(ctx context.Context, mediaKey []byte, q quality, emit f
 	var (
 		start      = time.Now()
 		last       = start
-		running    bool // session accepted
-		synced     bool // a key frame of the wanted size was seen
+		lastVideo  = start // sound can go on while the picture stands still
+		running    bool    // session accepted
+		synced     bool    // a key frame of the wanted size was seen
 		live       bool
 		firstVideo time.Time
 		nextRetry  = start.Add(2 * time.Second)
@@ -494,7 +496,7 @@ func (s *session) stream(ctx context.Context, mediaKey []byte, q quality, emit f
 			if !live && now.Sub(start) > firstFrameTimeout {
 				return errors.New("the camera accepted the login but sent no video")
 			}
-			if live && now.Sub(last) > stallTimeout {
+			if live && now.Sub(lastVideo) > stallTimeout {
 				return errors.New("the video stream of the camera stalled")
 			}
 			if !running && now.After(nextRetry) {
@@ -503,7 +505,7 @@ func (s *session) stream(ctx context.Context, mediaKey []byte, q quality, emit f
 			}
 			// After a hiccup the chime sends nothing until the next key frame,
 			// which is up to 4 s away. Asking for one shortens the pause.
-			if running && (!synced || live && now.Sub(last) > pauseLimit) {
+			if running && (!synced || live && (now.Sub(last) > pauseLimit || now.Sub(lastVideo) > videoPause)) {
 				askKey()
 			}
 			for ch, r := range reorders {
@@ -536,6 +538,9 @@ func (s *session) stream(ctx context.Context, mediaKey []byte, q quality, emit f
 			}
 			if p.channel != 1 && p.channel != 2 && p.channel != 4 && p.channel != 5 {
 				continue
+			}
+			if p.channel != 2 {
+				lastVideo = last
 			}
 			r := reorders[p.channel]
 			if r == nil {

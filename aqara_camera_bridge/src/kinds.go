@@ -117,7 +117,8 @@ func pickCameras(devices []device, g4ID string, names map[string]string) (out []
 func loadNames(path string) map[string]string {
 	names := map[string]string{}
 	if b, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(b, &names) != nil || names == nil {
+		if err := json.Unmarshal(b, &names); err != nil || names == nil {
+			logf("%s is damaged, starting with an empty one: %v", path, err)
 			names = map[string]string{}
 		}
 	}
@@ -126,7 +127,12 @@ func loadNames(path string) map[string]string {
 
 func saveNames(path string, names map[string]string) {
 	b, _ := json.Marshal(names)
-	if err := os.WriteFile(path, b, 0o600); err != nil {
+	tmp := path + ".tmp" // a power cut must not leave half a file
+	err := os.WriteFile(tmp, b, 0o600)
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
 		logf("could not store the camera names: %v", err)
 	}
 }

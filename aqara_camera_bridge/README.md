@@ -20,8 +20,10 @@ as it is, and you can keep using HomeKit Secure Video.
 
 *Experimental* means: according to
 [aqara-g5pro-mqtt](https://github.com/resonaura/aqara-g5pro-mqtt) the camera speaks the same
-protocol, but nobody has tried it with this app yet. Motion may be missing, and there is no
-picture if the camera sends H.265. Please open an
+protocol, but nobody has tried it with this app yet. For some variants of the G5 Pro and the G2H
+even that is an assumption. Motion may be missing, most likely on the G2H, and there is no
+picture if the camera sends H.265. Whether HomeKit Secure Video keeps recording during a live view
+is unknown too. Please open an
 [issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues) and say how it went.
 
 ## What you get
@@ -36,12 +38,13 @@ picture if the camera sends H.265. Please open an
 | Low battery warning | ✅ | – |
 | Wi-Fi signal | ✅ | ✅ |
 
-¹ Motion detection has to be switched on in Aqara Home.
+¹ Motion detection has to be switched on in Aqara Home. Not certain on experimental cameras.
 
 In Home Assistant every camera appears as two devices: the live view under **Generic Camera**,
 everything else under **MQTT**. Without the MQTT integration you only get the live view.
 
-Several cameras can run at the same time. Two-way audio is not included.
+Several cameras can run at the same time. If you add one to Aqara Home later, restart the app.
+Other models are skipped, the log names them. Two-way audio is not included.
 
 ## Which Aqara account?
 
@@ -107,7 +110,9 @@ Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sic
 
 *Experimentell* heißt: Laut [aqara-g5pro-mqtt](https://github.com/resonaura/aqara-g5pro-mqtt)
 spricht die Kamera dasselbe Protokoll, mit dieser App hat sie aber noch niemand ausprobiert.
-Bewegung kann fehlen, und wenn die Kamera H.265 sendet, gibt es kein Bild. Schreib gern in
+Bei einzelnen Varianten von G5 Pro und G2H ist auch das nur eine Annahme. Bewegung kann fehlen, am
+ehesten beim G2H, und wenn die Kamera H.265 sendet, gibt es kein Bild. Ob HomeKit Secure Video
+während eines Livebilds weiter aufnimmt, ist hier ebenfalls offen. Schreib gern in
 einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues), wie es lief.
 
 ## Was du bekommst
@@ -122,12 +127,13 @@ einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues
 | Warnung bei schwacher Batterie | ✅ | – |
 | WLAN-Signal | ✅ | ✅ |
 
-¹ Die Bewegungserkennung muss in Aqara Home eingeschaltet sein.
+¹ Die Bewegungserkennung muss in Aqara Home eingeschaltet sein. Bei experimentellen Kameras nicht sicher.
 
 In Home Assistant erscheint jede Kamera als zwei Geräte: das Livebild unter **Generic Camera**
 (Allgemeine Kamera), alles andere unter **MQTT**. Ohne die MQTT-Integration gibt es nur das Livebild.
 
-Mehrere Kameras laufen gleichzeitig. Gegensprechen ist nicht enthalten.
+Mehrere Kameras laufen gleichzeitig. Kommt in Aqara Home später eine dazu, starte die App neu.
+Andere Modelle werden übersprungen, das Protokoll nennt sie. Gegensprechen ist nicht enthalten.
 
 ## Welches Aqara-Konto?
 

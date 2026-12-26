@@ -34,14 +34,19 @@ type eventSink interface {
 	online(bool)
 }
 
-// watcher turns polled values into events. The first poll and the first poll
-// after a longer outage only set the baseline, so old events never fire.
+// watcher turns polled values into events. The first value of an id and the
+// first one after a longer outage only set the baseline, so old events never
+// fire. This is tracked per id, because one of the two sources can fail alone.
 type watcher struct {
-	seen     map[string]string
-	lastPoll time.Time
+	seen     map[string]seenValue
 	lastRing time.Time
 	sink     eventSink
 	kind     *kind
+}
+
+type seenValue struct {
+	v  string
+	at time.Time
 }
 
 const (
@@ -52,18 +57,16 @@ const (
 )
 
 func (w *watcher) update(now time.Time, values map[string]string) {
-	baseline := w.seen == nil || now.Sub(w.lastPoll) > maxPollGap
-	if baseline {
-		w.seen = map[string]string{}
+	if w.seen == nil {
+		w.seen = map[string]seenValue{}
 	}
-	w.lastPoll = now
 	fired := map[string]bool{}
 	for id, v := range values {
 		old, known := w.seen[id]
-		w.seen[id] = v
-		if !baseline && v != "" && v != old {
+		w.seen[id] = seenValue{v, now}
+		if known && now.Sub(old.at) <= maxPollGap && v != "" && v != old.v {
 			if debug {
-				logf("event %s: known=%v", id, known)
+				logf("event %s", id)
 			}
 			fired[id] = true
 		}
@@ -97,7 +100,6 @@ func stamp(value, t any) string {
 
 func pollEvents(ctx context.Context, c *cloud, cam camera, every time.Duration, sink eventSink) {
 	w := &watcher{sink: sink, kind: cam.kind}
-	did := cam.DID
 	wait, failed := every, 0
 	var nextStatus time.Time
 	first := true
@@ -114,7 +116,7 @@ func pollEvents(ctx context.Context, c *cloud, cam camera, every time.Duration, 
 			w.update(time.Now(), values)
 			if time.Now().After(nextStatus) {
 				nextStatus = time.Now().Add(statusEvery)
-				readStatus(ctx, c, did, sink)
+				readStatus(ctx, c, cam, sink)
 			}
 		} else if ctx.Err() == nil {
 			if failed++; failed == 1 {
@@ -135,12 +137,19 @@ func pollEvents(ctx context.Context, c *cloud, cam camera, every time.Duration, 
 	}
 }
 
+// readEvents returns the stamped values by id. An id without a value is empty,
+// an id whose source could not be read is missing.
 func readEvents(ctx context.Context, c *cloud, cam camera) (map[string]string, error) {
 	out := map[string]string{}
 	ts, err := c.traits(ctx, cam.DID, cam.kind.traits...)
 	var ce *cloudError
 	if err != nil && (cam.kind.bell || !errors.As(err, &ce)) {
 		return nil, err
+	}
+	if err == nil {
+		for _, id := range cam.kind.traits {
+			out[id] = ""
+		}
 	}
 	for _, t := range ts {
 		switch {
@@ -158,14 +167,23 @@ func readEvents(ctx context.Context, c *cloud, cam camera) (map[string]string, e
 	if err2 != nil && (cam.kind.bell || err != nil || !errors.As(err2, &ce)) {
 		return nil, err2
 	}
+	if err2 == nil {
+		for _, id := range cam.kind.resources {
+			out[id] = ""
+		}
+	}
 	for _, r := range rs {
 		out[r.ID] = stamp(r.Value, r.Time)
 	}
 	return out, nil
 }
 
-func readStatus(ctx context.Context, c *cloud, did string, sink eventSink) {
-	ts, err := c.traits(ctx, did, traitLowBatt, traitWifiRSSI)
+func readStatus(ctx context.Context, c *cloud, cam camera, sink eventSink) {
+	ids := []string{traitWifiRSSI}
+	if cam.kind.bell { // an id the camera lacks may fail the whole call
+		ids = append(ids, traitLowBatt)
+	}
+	ts, err := c.traits(ctx, cam.DID, ids...)
 	if err != nil {
 		return
 	}
