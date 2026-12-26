@@ -1,4 +1,4 @@
-// aqara-g4 brings the Aqara Doorbell G4 and the Camera Hub G2H Pro into Home
+// aqara-g4 brings the Aqara Doorbell G4, the Camera Hub G2H Pro and others into Home
 // Assistant next to Apple Home. It uses the local protocol of the Aqara app, not HomeKit.
 package main
 
@@ -190,7 +190,13 @@ func serve(ctx context.Context) error {
 		logf("camera %q (%s) as %s", cam.title(), cam.Model, cam.slug)
 		ip, q, snap := o.HubIP, o.Quality, "snapshot.jpg"
 		if cam.kind.id != "g4" {
-			ip, q = o.G2HIP, o.G2HQuality
+			ip, q = "", o.G2HQuality
+		}
+		if cam.kind.id == "g2hpro" {
+			ip = o.G2HIP
+		}
+		if cam.kind.untested {
+			logf("%s: the %s is not tested with this app yet, feedback is welcome", cam.title(), cam.kind.label)
 		}
 		if cam.slug != "g4" {
 			snap = "snapshot_" + cam.slug + ".jpg"
@@ -198,7 +204,7 @@ func serve(ctx context.Context) error {
 		if perKind[cam.kind] > 1 {
 			ip = "" // one address cannot fit several cameras
 		}
-		h := newHub(c, cam, ip, qualities[q], filepath.Join(dataDir, snap))
+		h := newHub(c, cam, ip, cam.kind.quality(q), filepath.Join(dataDir, snap))
 		hubs[cam.slug] = h
 		var sink eventSink = logSink{h, warm}
 		if haveBroker {

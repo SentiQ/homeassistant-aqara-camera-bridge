@@ -20,6 +20,8 @@ type kind struct {
 	topic   string
 	bell    bool // doorbell with button, face events and battery
 
+	untested bool // never tried on a real device
+
 	traits, resources []string
 	motion            []string
 }
@@ -33,6 +35,28 @@ var kinds = []*kind{
 		models: []string{"lumi.camera.agl001", "lumi.camera.acn003", "lumi.camera.acn004"},
 		traits: []string{traitOccupancy, traitHuman}, resources: []string{resCamMotion},
 		motion: []string{traitOccupancy, traitHuman, resCamMotion}},
+	// Not tested with this app. aqara-g5pro-mqtt shows that these models speak
+	// the same protocol: G3, E1 and G5 Pro verified there, G2H listed as compatible.
+	experimental("g3", "G3", "Camera Hub G3", "lumi.camera.gwpgl1", "lumi.camera.gwpagl01", "lumi.camera.acn001"),
+	experimental("e1", "E1", "Camera E1", "lumi.camera.acn006", "lumi.camera.acn007"),
+	experimental("g5pro", "G5 Pro", "Camera Hub G5 Pro", "lumi.camera.agl003", "lumi.camera.agl004", "lumi.camera.acn010"),
+	experimental("g2h", "G2H", "Camera Hub G2H", "lumi.camera.gwag03", "lumi.camera.gwac02", "lumi.camera.gwac03"),
+}
+
+func experimental(id, label, product string, models ...string) *kind {
+	return &kind{id: id, label: label, product: product, node: id + "_", topic: "aqara_" + id, models: models, untested: true,
+		traits: []string{traitOccupancy, traitHuman}, resources: []string{resCamMotion},
+		motion: []string{traitOccupancy, traitHuman, resCamMotion}}
+}
+
+// quality returns the picture size to ask for. The G5 Pro numbers its streams
+// differently, its middle one is 1080p with number 0.
+func (k *kind) quality(name string) quality {
+	q := qualities[name]
+	if k.id == "g5pro" && q.channel == 1 {
+		q.channel = 0
+	}
+	return q
 }
 
 func kindOf(model string) *kind {

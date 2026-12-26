@@ -60,7 +60,7 @@ func selfTest(ctx context.Context) error {
 	if others := slices.DeleteFunc(slices.Clone(cams), func(c camera) bool { return c.kind.bell }); len(others) > 0 {
 		cams = others
 	} else {
-		fmt.Println("--  Keine G2H Pro in diesem Konto. Ich teste die G4.")
+		fmt.Println("--  Keine andere Kamera in diesem Konto. Ich teste die G4.")
 	}
 	ip := ""
 	if len(cams) == 1 {
@@ -100,7 +100,7 @@ func testCamera(ctx context.Context, c *cloud, cam camera, ip string) error {
 	fmt.Printf("OK  %d Ereigniswerte lesbar\n", len(before))
 	fmt.Println("    Bitte jetzt vor der Kamera bewegen ...")
 
-	h := newHub(c, cam, ip, qualities["1080p"], "")
+	h := newHub(c, cam, ip, cam.kind.quality("1080p"), "")
 	h.snapAt = time.Now().Add(time.Hour) // no ffmpeg needed
 	ch := h.subscribe()
 	defer h.unsubscribe(ch)

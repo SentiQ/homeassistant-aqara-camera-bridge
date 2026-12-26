@@ -321,6 +321,27 @@ func TestG2HEvents(t *testing.T) {
 	step(3, "traits refused, resources still work")
 }
 
+func TestExperimentalModels(t *testing.T) {
+	in := []device{{"1", "", "lumi.camera.gwpgl1"}, {"2", "", "lumi.camera.acn006"}, {"3", "", "lumi.camera.agl004"},
+		{"4", "", "lumi.camera.gwag03"}, {"5", "", "lumi.camera.agl001"}, {"6", "", "lumi.camera.agl006"}}
+	var got []string
+	for _, c := range pickCameras(in, "", map[string]string{}) {
+		got = append(got, fmt.Sprintf("%s=%s/%d", c.slug, c.DID, c.kind.quality("720p").channel))
+	}
+	if s := strings.Join(got, " "); s != "g2hpro=5/1 g3=1/1 e1=2/1 g5pro=3/0 g2h=4/1" {
+		t.Error(s)
+	}
+	seen := map[string]bool{}
+	for _, k := range kinds {
+		for _, id := range append([]string{k.id, k.node, k.topic}, k.models...) {
+			if seen[id] {
+				t.Error("used twice:", id)
+			}
+			seen[id] = true
+		}
+	}
+}
+
 func TestCameraNames(t *testing.T) {
 	in := []device{{"c", "", "lumi.camera.agl001"}, {"b", "", "lumi.camera.agl002"}, {"a", "", "lumi.camera.agl001"}, {"d", "", "lumi.plug"}}
 	names := map[string]string{}

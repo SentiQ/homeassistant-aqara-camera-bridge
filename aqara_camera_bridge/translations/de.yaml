@@ -6,7 +6,7 @@ configuration:
   device_id: {name: Geräte-ID, description: Nur bei mehreren G4 nötig. Das Protokoll nennt dann die möglichen Werte.}
   quality: {name: Bildqualität G4}
   g2h_ip: {name: IP der G2H Pro, description: Leer lassen für automatische Suche. Nötig bei getrennten Netzen (VLAN). Gilt nur bei genau einer G2H Pro.}
-  g2h_quality: {name: Bildqualität G2H Pro}
+  g2h_quality: {name: Bildqualität übrige Kameras, description: 1080p wählt die höchste Stufe. Beim G3 und der E1 kann sie über 1080p liegen.}
   poll_seconds: {name: Abfrage der Ereignisse (Sekunden), description: So oft fragt die App die Aqara-Cloud nach Klingeln und Bewegung.}
   ring_live_seconds: {name: Livebild nach Klingeln (Sekunden), description: So lange bleibt das Bild nach dem Klingeln bereit. 0 schaltet das ab.}
   create_cameras: {name: Kameras automatisch anlegen, description: "Legt für jede Kamera einmalig eine Allgemeine Kamera mit Livebild in Home Assistant an. Vorhandene werden erkannt, gelöschte nicht neu angelegt."}

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.5.0
+
+- Weitere Kameras, experimentell: Camera Hub G3, Camera E1, Camera Hub G5 Pro, Camera Hub G2H
+
 ## 0.4.0
 
 - Neuer Name: Aqara Camera Bridge (vorher Aqara G4 Bridge)

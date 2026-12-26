@@ -1,8 +1,12 @@
 # Aqara Camera Bridge
 
-Bringt die Aqara Doorbell G4 und den Camera Hub G2H Pro zusätzlich in Home Assistant.
-Beide laufen in derselben App. Die Kopplung mit
-Apple Home und HomeKit Secure Video bleibt, wie sie ist.
+Bringt Aqara-Kameras zusätzlich in Home Assistant. Die Kopplung mit Apple Home und
+HomeKit Secure Video bleibt, wie sie ist.
+
+Erprobt sind die Doorbell G4 und der Camera Hub G2H Pro. Experimentell dabei sind Camera
+Hub G3, Camera E1, Camera Hub G5 Pro und Camera Hub G2H: Sie sprechen dasselbe Protokoll,
+wurden mit dieser App aber noch nicht an echten Geräten geprüft. Sendet eine Kamera
+H.265, zeigt die App kein Bild.
 
 ## Wie es funktioniert
 
@@ -15,7 +19,7 @@ aus Apple Home.
   angesprochen, solange jemand zusieht, und nach dem Klingeln für 30 Sekunden.
 - **Klingeln, Bewegung, Gesicht:** über die Aqara-Cloud, alle 5 Sekunden abgefragt.
   Eine Meldung kommt daher einige Sekunden verzögert.
-- **G2H Pro:** Livebild und Bewegung. Für die Bewegung muss die Bewegungserkennung in
+- **Übrige Kameras:** Livebild und Bewegung. Für die Bewegung muss die Bewegungserkennung in
   Aqara Home eingeschaltet sein. Geräusch-, Tier- und Alarmfunktionen sind nicht enthalten.
 - **Anmeldung:** Auch das Livebild braucht beim Start kurz die Aqara-Cloud.
 - **Home Assistant:** Die App nutzt dessen Schnittstelle nur, um die Kameras anzulegen und zu
@@ -52,7 +56,7 @@ Wer die Kameras lieber selbst anlegt, trägt diese Werte ein:
 - RTSP-Transport: TCP
 
 Die erste G2H Pro heißt `g2hpro` statt `g4`, weitere heißen `g2hpro_2`, `g2hpro_3` und so
-weiter. Jede Kamera behält ihren Namen dauerhaft. Das Protokoll nennt ihn beim Start.
+weiter. Bei den übrigen Modellen lautet der Name `g3`, `e1`, `g5pro` oder `g2h`. Jede Kamera behält ihren Namen dauerhaft. Das Protokoll nennt ihn beim Start.
 
 „Preload stream“ bei der Kamera **nicht** einschalten. Sonst läuft das Bild
 dauernd, was Batterie und WLAN der Klingel belastet.
@@ -69,7 +73,7 @@ Apple Home nachsehen, ob der Clip vorhanden ist.
 | Meldung im Protokoll | Bedeutung |
 |---|---|
 | `code 810` | E-Mail oder Passwort falsch. Nächster Versuch nach 15 Minuten oder Neustart. |
-| `no G4 or G2H Pro in this Aqara account` | Falsche Region, falsches Konto oder Einladung ins Zuhause nicht angenommen. |
+| `no supported camera in this Aqara account` | Falsche Region, falsches Konto oder Einladung ins Zuhause nicht angenommen. Oder das Modell wird nicht unterstützt, dann nennt die Meldung es. |
 | `did not answer on the local network` | Gong oder Kamera nicht erreichbar. `hub_ip` oder `g2h_ip` setzen, bei VLANs UDP zwischen beiden erlauben. |
 | `accepted the login but sent no video` | G4: Außenteil nicht erreichbar oder Batterie leer. G2H Pro: Kamera in der App ausgeschaltet (Ruhemodus). |
 

@@ -4,12 +4,29 @@
 
 **Aqara cameras in Home Assistant, without removing them from Apple Home.**
 
-This app adds the Doorbell G4 and the Camera Hub G2H Pro to Home Assistant as well. Their
-pairing with Apple Home stays as it is, and you can keep using HomeKit Secure Video.
+This app adds your Aqara cameras to Home Assistant as well. Their pairing with Apple Home stays
+as it is, and you can keep using HomeKit Secure Video.
+
+## Supported cameras
+
+| Camera | Status |
+|---|---|
+| Doorbell G4 | ✅ Tested on a real device |
+| Camera Hub G2H Pro | ✅ Tested on a real device |
+| Camera Hub G3 | 🧪 Experimental |
+| Camera E1 | 🧪 Experimental |
+| Camera Hub G5 Pro | 🧪 Experimental |
+| Camera Hub G2H | 🧪 Experimental |
+
+*Experimental* means: according to
+[aqara-g5pro-mqtt](https://github.com/resonaura/aqara-g5pro-mqtt) the camera speaks the same
+protocol, but nobody has tried it with this app yet. Motion may be missing, and there is no
+picture if the camera sends H.265. Please open an
+[issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues) and say how it went.
 
 ## What you get
 
-| | Doorbell G4 | Camera Hub G2H Pro |
+| | Doorbell G4 | Other cameras |
 |---|:---:|:---:|
 | Live view up to 1080p with sound | ✅ | ✅ |
 | Motion | ✅ | ✅ ¹ |
@@ -74,12 +91,28 @@ Unofficial project with no connection to Aqara or Apple. Source code and full re
 
 **Aqara-Kameras in Home Assistant, ohne sie aus Apple Home zu entfernen.**
 
-Die App bringt die Doorbell G4 und den Camera Hub G2H Pro zusätzlich in Home Assistant.
+Die App bringt deine Aqara-Kameras zusätzlich in Home Assistant.
 Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sich weiter nutzen.
+
+## Unterstützte Kameras
+
+| Kamera | Stand |
+|---|---|
+| Doorbell G4 | ✅ An einem echten Gerät erprobt |
+| Camera Hub G2H Pro | ✅ An einem echten Gerät erprobt |
+| Camera Hub G3 | 🧪 Experimentell |
+| Camera E1 | 🧪 Experimentell |
+| Camera Hub G5 Pro | 🧪 Experimentell |
+| Camera Hub G2H | 🧪 Experimentell |
+
+*Experimentell* heißt: Laut [aqara-g5pro-mqtt](https://github.com/resonaura/aqara-g5pro-mqtt)
+spricht die Kamera dasselbe Protokoll, mit dieser App hat sie aber noch niemand ausprobiert.
+Bewegung kann fehlen, und wenn die Kamera H.265 sendet, gibt es kein Bild. Schreib gern in
+einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues), wie es lief.
 
 ## Was du bekommst
 
-| | Doorbell G4 | Camera Hub G2H Pro |
+| | Doorbell G4 | Übrige Kameras |
 |---|:---:|:---:|
 | Livebild bis 1080p mit Ton | ✅ | ✅ |
 | Bewegung | ✅ | ✅ ¹ |

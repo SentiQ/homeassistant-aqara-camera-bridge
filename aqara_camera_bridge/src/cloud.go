@@ -302,7 +302,7 @@ func (c *cloud) findCameras(ctx context.Context, g4ID string, names map[string]s
 				other = append(other, d.Name+" = "+d.Model)
 			}
 		}
-		err = fmt.Errorf("no G4 or G2H Pro in this Aqara account (region %s, %d homes: %s; %d devices; other cameras: %s)",
+		err = fmt.Errorf("no supported camera in this Aqara account (region %s, %d homes: %s; %d devices; other cameras: %s)",
 			c.region, len(homes), strings.Join(homes, ", "), len(devices), strings.Join(other, ", "))
 	}
 	return found, err
