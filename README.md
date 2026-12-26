@@ -87,16 +87,6 @@ The names of the menu items may differ between versions of Aqara Home.
 Everything else appears by itself: the cameras with live view as Generic Camera, the doorbell
 and the sensors under MQTT. If a camera cannot be reached at the moment, the app adds it later.
 
-### Moving from “Aqara G4 Bridge”
-
-This used to be a local app under the old name. Home Assistant treats the new one as a separate
-app, so you have to enter your login again. The two must not run at the same time.
-
-1. Write down the settings of the old app and **stop** it.
-2. Install the new app, enter the settings and start it.
-3. Once everything works, uninstall the old app. Leave the cameras in Home Assistant: addresses
-   and identifiers are the same, so they stay in use.
-
 ## Tips
 
 - **Is the live view of the G4 choppy?** Set the picture quality to `720p`. In testing it ran
@@ -211,16 +201,6 @@ Die Menüpunkte können je nach Version von Aqara Home etwas anders heißen.
 Danach erscheint alles von selbst: die Kameras mit Livebild als Generic Camera (Allgemeine
 Kamera), Klingel und Sensoren unter MQTT. Ist eine Kamera gerade nicht erreichbar, legt die
 App sie später an.
-
-### Umstieg von „Aqara G4 Bridge“
-
-Unter dem alten Namen war dies eine lokale App. Home Assistant behandelt die neue als eigene
-App, die Zugangsdaten musst du deshalb neu eintragen. Beide dürfen nicht gleichzeitig laufen.
-
-1. Notiere dir die Einstellungen der alten App und **stoppe** sie.
-2. Installiere die neue App, trage die Einstellungen ein und starte sie.
-3. Läuft alles, deinstalliere die alte App. Lass die Kameras in Home Assistant stehen: Die
-   Adressen und Kennungen sind gleich, sie werden weiter benutzt.
 
 ## Tipps
 
