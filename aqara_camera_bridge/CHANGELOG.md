@@ -1,32 +1,39 @@
-# Änderungen
+# Changelog
+
+## 0.6.0
+
+- Settings in English and German
+- Sensor names follow the language of Home Assistant (German, otherwise English). The new option `language` overrides this. Existing entity ids do not change
+- Documentation in English and German
+- Fixed the German names of the settings, the file was damaged
 
 ## 0.5.1
 
-- Sensoren erscheinen auch dann, wenn der MQTT-Broker erst nach der App startet
-- Keine Meldung alter Bewegungen mehr, wenn eine Cloud-Abfrage zeitweise ausfällt
-- Bleibt das Bild stehen, während der Ton weiterläuft, wird es neu angefordert
-- Livebilder werden beim Beenden der App sauber geschlossen
-- Die Namen der Kameras überstehen einen Stromausfall beim Speichern
-- Das Protokoll nennt Kameras, die nicht unterstützt werden
-- Falsche und fehlende Angaben in Readme und Dokumentation korrigiert
+- Sensors also appear if the MQTT broker starts after the app
+- No more reports of old motion when one cloud request fails for a while
+- If the picture freezes while the sound goes on, the app requests it again
+- Live views are closed properly when the app stops
+- Camera names survive a power cut while they are being saved
+- The log names cameras that are not supported
+- Corrected wrong and missing statements in the readme and the documentation
 
 ## 0.5.0
 
-- Weitere Kameras, experimentell: Camera Hub G3, Camera E1, Camera Hub G5 Pro, Camera Hub G2H
+- More cameras, experimental: Camera Hub G3, Camera E1, Camera Hub G5 Pro, Camera Hub G2H
 
 ## 0.4.0
 
-- Neuer Name: Aqara Camera Bridge (vorher Aqara G4 Bridge)
-- Installation und Updates über ein GitHub-Repository
+- New name: Aqara Camera Bridge (formerly Aqara G4 Bridge)
+- Installation and updates through a GitHub repository
 
 ## 0.3.0
 
-- Die App legt die Kameras mit Livebild selbst in Home Assistant an
+- The app adds the cameras with live view to Home Assistant by itself
 
 ## 0.2.0
 
-- Camera Hub G2H Pro und mehrere Kameras gleichzeitig
+- Camera Hub G2H Pro and several cameras at the same time
 
 ## 0.1.5
 
-- Erste Version für die Doorbell G4
+- First version for the Doorbell G4

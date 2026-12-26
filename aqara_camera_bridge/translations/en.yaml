@@ -1,0 +1,48 @@
+configuration:
+  email:
+    name: "Aqara account"
+    description: "E-mail address of the account used in the Aqara Home app."
+  password:
+    name: "Password"
+    description: "Only sent to the Aqara cloud."
+  region:
+    name: "Region"
+    description: "Region of the Aqara account."
+  hub_ip:
+    name: "IP address of the chime (G4)"
+    description: "Leave empty to search automatically. Needed for separate networks (VLAN)."
+  device_id:
+    name: "Device ID"
+    description: "Only needed if just one of several G4 should appear. With several G4 the log shows the IDs."
+  quality:
+    name: "Picture quality G4"
+  g2h_ip:
+    name: "IP address of the G2H Pro"
+    description: "Leave empty to search automatically. Needed for separate networks (VLAN). Only used if there is exactly one G2H Pro."
+  g2h_quality:
+    name: "Picture quality of other cameras"
+    description: "Applies to all cameras except the G4. On the G3 and E1 1080p may deliver even more. The G5 Pro sends 1080p even at 720p."
+  poll_seconds:
+    name: "Event polling (seconds)"
+    description: "How often the app asks the Aqara cloud for doorbell and motion events."
+  ring_live_seconds:
+    name: "Live view after ringing (seconds)"
+    description: "How long the picture stays ready after the bell rings. 0 turns this off."
+  create_cameras:
+    name: "Add cameras automatically"
+    description: "Adds a Generic Camera with live view to Home Assistant once for each camera. Existing ones are recognized, deleted ones are not added again."
+  language:
+    name: "Language of the sensor names"
+    description: "auto follows the language of Home Assistant: German, otherwise English."
+  rtsp_password:
+    name: "RTSP password"
+    description: "Only set this if other devices in the network should access the picture. The user name is g4."
+  mqtt_url:
+    name: "MQTT address"
+    description: "Leave empty to use the broker of Home Assistant."
+  mqtt_user:
+    name: "MQTT user"
+  mqtt_password:
+    name: "MQTT password"
+  debug:
+    name: "Detailed log"

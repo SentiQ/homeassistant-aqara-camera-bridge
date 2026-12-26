@@ -46,6 +46,7 @@ type options struct {
 	MQTTUser     string `json:"mqtt_user"`
 	MQTTPassword string `json:"mqtt_password"`
 	CreateCams   bool   `json:"create_cameras"`
+	Language     string `json:"language"`
 	Debug        bool   `json:"debug"`
 }
 
@@ -181,6 +182,7 @@ func serve(ctx context.Context) error {
 	warm := time.Duration(o.RingSeconds) * time.Second
 	hubs := map[string]*hub{}
 	var pubs []*publisher
+	lang := &language{fixed: o.Language, ha: newHAClient(), path: filepath.Join(dataDir, "language")}
 	perKind := map[*kind]int{}
 	for _, cam := range cams {
 		perKind[cam.kind]++
@@ -209,6 +211,7 @@ func serve(ctx context.Context) error {
 		h := newHub(c, cam, ip, cam.kind.quality(q), filepath.Join(dataDir, snap))
 		hubs[cam.slug] = h
 		p := newPublisher(cam, h, warm)
+		p.lang = lang
 		h.onActive = func(b bool) { p.retain("livebild_aktiv", onOff(b)) }
 		h.onSnapshot = func(b []byte) { p.retain("image", b) }
 		p.retain("livebild_aktiv", onOff(false))

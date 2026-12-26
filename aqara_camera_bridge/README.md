@@ -81,7 +81,7 @@ appears by itself: the cameras with live view as Generic Camera, the doorbell an
 under MQTT.
 
 All settings, the addresses of the live views and help with errors are in the **Documentation**
-tab ([DOCS.md](DOCS.md)), currently in German only.
+tab ([DOCS.md](DOCS.md)).
 
 Unofficial project with no connection to Aqara or Apple. Source code and full readme:
 [github.com/SentiQ/homeassistant-aqara-camera-bridge](https://github.com/SentiQ/homeassistant-aqara-camera-bridge)

@@ -121,7 +121,7 @@ and the sensors under MQTT. If a camera cannot be reached at the moment, the app
   yet confirmed for the G2H Pro.
 
 All settings, the addresses of the live views and help with errors are in the **Documentation**
-tab ([DOCS.md](aqara_camera_bridge/DOCS.md)), currently in German only.
+tab ([DOCS.md](aqara_camera_bridge/DOCS.md)).
 
 ## Good to know
 

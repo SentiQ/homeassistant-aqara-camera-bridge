@@ -187,6 +187,34 @@ func TestEventsAfterOneSourceFailed(t *testing.T) {
 	step(2, map[string]string{resCamMotion: "old", traitOccupancy: "1@2", traitHuman: "x@3"}) // first one ever
 }
 
+func TestLanguage(t *testing.T) {
+	answer := "de-CH"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if answer == "" { // Home Assistant is still starting
+			w.WriteHeader(502)
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"language":%q}`, answer)
+	}))
+	defer srv.Close()
+	path := t.TempDir() + "/language"
+	l := &language{fixed: "auto", ha: &haClient{api: srv.URL}, path: path}
+	for _, s := range []struct{ answer, want string }{{"", "en"}, {"de-CH", "de"}, {"", "de"}, {"fr", "en"}, {"", "en"}} {
+		answer = s.answer
+		if got := l.get(t.Context()); got != s.want {
+			t.Errorf("%q: %s, want %s", s.answer, got, s.want)
+		}
+	}
+	l.fixed = "de"
+	name, id := labelOf("klingel", l.get(t.Context()))
+	if name != "Klingel" || id != "klingel" {
+		t.Error(name, id)
+	}
+	if name, id = labelOf("klingel", "en"); name != "Doorbell" || id != "doorbell" {
+		t.Error(name, id)
+	}
+}
+
 func TestDamagedNames(t *testing.T) {
 	path := t.TempDir() + "/cameras.json"
 	saveNames(path, map[string]string{"a": "g4"})

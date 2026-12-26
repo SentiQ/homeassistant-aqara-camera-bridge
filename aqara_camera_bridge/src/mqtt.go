@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"sync"
 	"time"
@@ -16,6 +17,7 @@ type publisher struct {
 	node string
 	dev  camera
 	hub  *hub
+	lang *language
 	warm time.Duration
 
 	mu     sync.Mutex
@@ -65,9 +67,12 @@ func (p *publisher) connected() mqtt.Client {
 func (p *publisher) announce(c mqtt.Client) {
 	dev := map[string]any{"identifiers": []string{p.node}, "manufacturer": "Aqara",
 		"model": p.dev.kind.product, "model_id": p.dev.Model, "name": p.dev.title()}
+	lang := p.lang.get(context.Background())
 	add := func(kind, key string, cfg map[string]any) {
+		name, id := labelOf(key, lang)
+		cfg["name"] = name
 		cfg["unique_id"] = p.node + "_" + key
-		cfg["default_entity_id"] = kind + ".aqara_" + p.dev.slug + "_" + key
+		cfg["default_entity_id"] = kind + ".aqara_" + p.dev.slug + "_" + id
 		cfg["device"] = dev
 		cfg["availability"] = []any{map[string]string{"topic": p.topic("availability")}}
 		if _, ok := cfg["state_topic"]; !ok && kind != "image" {
@@ -78,16 +83,16 @@ func (p *publisher) announce(c mqtt.Client) {
 	}
 	diag := "diagnostic"
 	if p.dev.kind.bell {
-		add("event", "klingel", map[string]any{"name": "Klingel", "device_class": "doorbell", "event_types": []string{"ring"}})
-		add("event", "gesicht", map[string]any{"name": "Gesicht erkannt", "icon": "mdi:face-recognition", "event_types": []string{"face"}})
-		add("binary_sensor", "batterie", map[string]any{"name": "Batterie schwach", "device_class": "battery", "entity_category": diag})
+		add("event", "klingel", map[string]any{"device_class": "doorbell", "event_types": []string{"ring"}})
+		add("event", "gesicht", map[string]any{"icon": "mdi:face-recognition", "event_types": []string{"face"}})
+		add("binary_sensor", "batterie", map[string]any{"device_class": "battery", "entity_category": diag})
 	}
-	add("binary_sensor", "bewegung", map[string]any{"name": "Bewegung", "device_class": "motion", "off_delay": 30})
-	add("binary_sensor", "livebild_aktiv", map[string]any{"name": "Livebild aktiv", "device_class": "running", "entity_category": diag})
-	add("binary_sensor", "cloud", map[string]any{"name": "Aqara-Cloud", "device_class": "connectivity", "entity_category": diag})
-	add("sensor", "wlan", map[string]any{"name": "WLAN-Signal", "device_class": "signal_strength",
+	add("binary_sensor", "bewegung", map[string]any{"device_class": "motion", "off_delay": 30})
+	add("binary_sensor", "livebild_aktiv", map[string]any{"device_class": "running", "entity_category": diag})
+	add("binary_sensor", "cloud", map[string]any{"device_class": "connectivity", "entity_category": diag})
+	add("sensor", "wlan", map[string]any{"device_class": "signal_strength",
 		"unit_of_measurement": "dBm", "state_class": "measurement", "entity_category": diag})
-	add("image", "letztes_bild", map[string]any{"name": "Letztes Bild", "image_topic": p.topic("image"), "content_type": "image/jpeg"})
+	add("image", "letztes_bild", map[string]any{"image_topic": p.topic("image"), "content_type": "image/jpeg"})
 
 	c.Publish(p.topic("availability"), 1, true, "online")
 	p.mu.Lock()

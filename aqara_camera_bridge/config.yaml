@@ -1,8 +1,8 @@
 name: Aqara Camera Bridge
-version: "0.5.1"
+version: "0.6.0"
 slug: aqara_camera_bridge
 url: https://github.com/SentiQ/homeassistant-aqara-camera-bridge
-description: Aqara-Kameras (G4, G2H Pro und weitere) zusätzlich zu Apple Home, ohne HomeKit anzufassen
+description: Aqara cameras (G4, G2H Pro and more) in addition to Apple Home, without touching HomeKit
 arch: [aarch64, amd64]
 init: false
 startup: services
@@ -21,6 +21,7 @@ options:
   poll_seconds: 5
   ring_live_seconds: 30
   create_cameras: true
+  language: auto
 schema:
   email: str
   password: password
@@ -33,6 +34,7 @@ schema:
   poll_seconds: int(3,60)
   ring_live_seconds: int(0,120)
   create_cameras: bool
+  language: list(auto|de|en)?
   rtsp_password: password?
   mqtt_url: str?
   mqtt_user: str?

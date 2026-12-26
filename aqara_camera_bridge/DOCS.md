@@ -1,5 +1,112 @@
 # Aqara Camera Bridge
 
+**English** · [Deutsch](#deutsch)
+
+Adds Aqara cameras to Home Assistant as well. Their pairing with Apple Home stays as it is. That
+HomeKit Secure Video keeps recording during a live view is confirmed for the G4, not yet for the
+other cameras.
+
+The Doorbell G4 and the Camera Hub G2H Pro are tested. The Camera Hub G3, Camera E1, Camera Hub
+G5 Pro and Camera Hub G2H are included as experimental: they speak the same protocol, but have
+not been tried with this app on real devices yet. If a camera sends H.265, the app shows no picture.
+
+## How it works
+
+The app behaves like another phone running Aqara Home. It gets picture and sound through the local
+protocol of that app straight from the camera, for the G4 from its chime. HomeKit is not involved:
+no pairing, no HomeKit code, no removal from Apple Home.
+
+- **Live view:** local in your home network, up to 1080p with sound. The doorbell is only contacted
+  while someone is watching, and for 30 seconds after it rings.
+- **Doorbell, motion, face:** through the Aqara cloud, asked every 5 seconds. Events therefore
+  arrive with a delay of a few seconds.
+- **Other cameras:** live view and motion. Motion detection has to be switched on in Aqara Home.
+  Sound, pet and alarm functions are not included.
+- **Login:** the live view needs the Aqara cloud for a moment too when it starts.
+- **Home Assistant:** the app uses its interface only to add and name the cameras and to ask for
+  the language.
+
+## Requirements
+
+1. The cameras are also set up in the **Aqara Home** app, not only in Apple Home. If you sign in
+   there without a password, for example with Apple, you need a second account with e-mail and
+   password that is invited to your home as admin. The steps are in the [readme](README.md).
+2. Home Assistant OS or Supervised on amd64 or aarch64.
+3. The MQTT integration with a broker (for example Mosquitto) for doorbell and motion. The live
+   view works without it.
+
+## Setup
+
+1. Open **Settings → Apps → App store** (formerly “Add-ons”), choose **Repositories** from the menu
+   at the top right and add `https://github.com/SentiQ/homeassistant-aqara-camera-bridge`.
+2. Install **Aqara Camera Bridge** (builds for a few minutes).
+3. Enter e-mail, password and region in the configuration, then start the app. Doorbell, motion and
+   last picture appear by themselves under MQTT.
+4. The app adds the cameras with live view to Home Assistant after the start, as **Generic Camera**
+   with the name from Aqara Home. To do so it opens every live view once for a moment. A camera that
+   cannot be reached follows later (after a minute, then at longer intervals of up to an hour).
+   Existing cameras with the same address are recognized and not changed, cameras you deleted are
+   not added again. To turn this off: `create_cameras`.
+
+If you prefer to add the cameras yourself, use these values:
+
+- Still image URL: `http://127.0.0.1:8565/g4.jpg`
+- Stream source: `rtsp://127.0.0.1:8564/g4`
+- RTSP transport: TCP
+
+The first G2H Pro is called `g2hpro` instead of `g4`, further ones `g2hpro_2`, `g2hpro_3` and so on.
+For the other models the name is `g3`, `e1`, `g5pro` or `g2h`. Every camera keeps its name for good.
+The log shows it at the start.
+
+Do **not** switch on “Preload stream” for the camera. Otherwise the live view runs all the time,
+which puts a strain on the battery and Wi-Fi of the doorbell.
+
+The still image is always the last picture seen. It does not wake the doorbell.
+
+## Language of the sensor names
+
+The sensors are named to match the language of Home Assistant (**Settings → System → General**):
+German, otherwise English. The option `language` sets it yourself. Restart the app after changing
+it. Entity ids do not change.
+
+## Checking that HomeKit Secure Video still records
+
+Open the live view in Home Assistant, walk past the camera and then check in Apple Home whether the
+clip is there.
+
+## If something does not work
+
+| Message in the log | Meaning |
+|---|---|
+| `code 810` | Wrong e-mail or password. Next attempt after 15 minutes or a restart. |
+| `no supported camera in this Aqara account` | Wrong region, wrong account or invitation to the home not accepted. Or the model is not supported, then the message names it. |
+| `no MQTT broker yet` | No broker found, so doorbell and sensors are missing. The app keeps looking. Check that Mosquitto is running, or set `mqtt_url`. |
+| `cameras this app does not support` | The app skips these models. |
+| `did not answer on the local network` | Chime or camera cannot be reached. Set `hub_ip` (G4) or `g2h_ip` (G2H Pro), and with VLANs allow UDP between both. They only apply if there is exactly one camera of that model. Several of the same model and the other models are only found in the same network. |
+| `accepted the login but sent no video` | G4: outdoor unit cannot be reached or battery empty. G2H Pro: camera switched off in the app (sleep mode). |
+
+## Removing the app
+
+Uninstall the app, then delete the cameras (Generic Camera) and the devices under MQTT in Home
+Assistant. Nothing is left behind on the cameras themselves.
+
+## Origin
+
+The protocol comes from [aqara-g4-for-windows](https://github.com/ahegaocore/aqara-g4-for-windows)
+(MIT), which is proven on a real G4 (EU). Further findings from
+[aqara-g5pro-mqtt](https://github.com/resonaura/aqara-g5pro-mqtt) (MIT),
+[Aqara-LANLink](https://github.com/absent42/Aqara-LANLink) (MIT) and
+[ha-aqara-devices](https://github.com/Darkdragon14/ha-aqara-devices). That other Aqara cameras speak
+the same protocol is also shown by aqara-g5pro-mqtt. RTSP through
+[go2rtc](https://github.com/AlexxIT/go2rtc) (MIT). Unofficial, a firmware update from Aqara can
+break it.
+
+---
+
+# Deutsch
+
+[English](#aqara-camera-bridge) · **Deutsch**
+
 Bringt Aqara-Kameras zusätzlich in Home Assistant. Die Kopplung mit Apple Home bleibt,
 wie sie ist. Dass HomeKit Secure Video auch während eines Livebilds weiter aufnimmt, ist bei
 der G4 bestätigt, bei den übrigen Kameras noch nicht.
@@ -24,14 +131,14 @@ aus Apple Home.
   Aqara Home eingeschaltet sein. Geräusch-, Tier- und Alarmfunktionen sind nicht enthalten.
 - **Anmeldung:** Auch das Livebild braucht beim Start kurz die Aqara-Cloud.
 - **Home Assistant:** Die App nutzt dessen Schnittstelle nur, um die Kameras anzulegen und zu
-  benennen.
+  benennen und um die eingestellte Sprache abzufragen.
 
 ## Voraussetzungen
 
 1. Die Kameras sind auch in der App **Aqara Home** eingerichtet, nicht nur in Apple Home.
    Wer sich dort ohne Passwort anmeldet, etwa mit Apple, braucht ein Zweitkonto mit
    E-Mail und Passwort, das als Admin in das Zuhause eingeladen ist. Die Schritte stehen
-   in der [Readme](README.md).
+   in der [Readme](README.md#deutsch).
 2. Home Assistant OS oder Supervised auf amd64 oder aarch64.
 3. MQTT-Integration mit Broker (z. B. Mosquitto) für Klingeln und Bewegung. Das
    Livebild geht auch ohne.
@@ -63,6 +170,12 @@ weiter. Bei den übrigen Modellen lautet der Name `g3`, `e1`, `g5pro` oder `g2h`
 dauernd, was Batterie und WLAN der Klingel belastet.
 
 Das Standbild ist immer das letzte gesehene Bild. Es weckt die Klingel nicht.
+
+## Sprache der Sensornamen
+
+Die Sensoren heißen so, wie es zur Sprache von Home Assistant passt (**Einstellungen → System →
+Allgemein**): Deutsch, sonst Englisch. Mit der Option `language` legst du sie fest. Nach einer
+Änderung dort die App neu starten. Entitäts-IDs ändern sich dabei nicht.
 
 ## Prüfen, ob HomeKit Secure Video weiter aufnimmt
 
