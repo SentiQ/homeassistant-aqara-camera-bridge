@@ -1,0 +1,344 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func testHub(t *testing.T) *hub { return testHubOf(t, "g4") }
+
+func testHubOf(t *testing.T, slug string) *hub {
+	c, err := newCloud("EU", "a@b.c", "pw", t.TempDir()+"/s.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cams, err := c.findCameras(context.Background(), "", map[string]string{})
+	if err != nil || len(cams) != 2 {
+		t.Fatal(cams, err)
+	}
+	for _, cam := range cams {
+		if cam.slug == slug {
+			return newHub(c, cam, "127.0.0.1", qualities["1080p"], t.TempDir()+"/snap.jpg")
+		}
+	}
+	t.Fatal("no", slug)
+	return nil
+}
+
+func record(t *testing.T, h *hub, d time.Duration) string {
+	ch := h.subscribe()
+	var out bytes.Buffer
+	stop := errors.New("stop")
+	var first time.Time
+	err := writeTS(ch, func(b []byte) error {
+		if first.IsZero() {
+			first = time.Now()
+		}
+		out.Write(b)
+		if time.Since(first) > d {
+			return stop
+		}
+		return nil
+	})
+	if err != stop {
+		t.Fatalf("stream ended early: %v %s", err, h.lastErr)
+	}
+	h.unsubscribe(ch)
+	p := t.TempDir() + "/out.ts"
+	_ = os.WriteFile(p, out.Bytes(), 0o600)
+	return p
+}
+
+func decodeErrors(p string) string {
+	b, _ := exec.Command("ffmpeg", "-v", "warning", "-i", p, "-f", "null", "-").CombinedOutput()
+	return string(b)
+}
+
+func TestLiveView(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	p := record(t, h, 8*time.Second)
+	if e := decodeErrors(p); e != "" {
+		t.Errorf("decoder complains: %s", e)
+	}
+	b, _ := exec.Command("ffprobe", "-v", "error", "-count_frames", "-show_entries",
+		"stream=codec_name,width,height,nb_read_frames,duration", "-of", "csv", p).CombinedOutput()
+	t.Logf("%s", b)
+	if !strings.Contains(string(b), "h264,1920,1080") || !strings.Contains(string(b), "aac") {
+		t.Error("wrong tracks")
+	}
+	if len(h.snapshot()) == 0 {
+		t.Error("no snapshot")
+	}
+	time.Sleep(lingerTime + time.Second)
+	if g.active.Load() != 0 {
+		t.Error("the doorbell is still busy although nobody watches")
+	}
+}
+
+func TestSharedSessionAndInstantJoin(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	a := h.subscribe()
+	go func() {
+		for range a {
+		}
+	}()
+	time.Sleep(4 * time.Second)
+	b := h.subscribe()
+	if f := <-b; spsOf(f.data) == nil {
+		t.Error("second viewer does not start with a key frame")
+	}
+	h.unsubscribe(a)
+	h.unsubscribe(b)
+	c := h.subscribe() // back within the linger time
+	<-c
+	h.unsubscribe(c)
+	if n := g.sessions.Load(); n != 1 {
+		t.Errorf("%d sessions", n)
+	}
+}
+
+func TestPacketLossNeverShowsBrokenFrames(t *testing.T) {
+	startSim(t, 400)
+	p := record(t, testHub(t), 10*time.Second)
+	if e := decodeErrors(p); strings.Contains(e, "error") || strings.Contains(e, "concealing") {
+		t.Error(e)
+	}
+}
+
+func TestRejectedLoginAndExpiredToken(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	g.badAuth.Store(true)
+	for range h.subscribe() {
+	}
+	if !strings.Contains(h.lastErr, "rejected") {
+		t.Error(h.lastErr)
+	}
+	g.badAuth.Store(false)
+	g.expire.Store(true)
+	h.cloud.nextLogin = time.Time{}
+	if _, err := readEvents(context.Background(), h.cloud, camera{device{DID: simDID}, kinds[0], "g4"}); err != nil || g.logins.Load() != 2 {
+		t.Error(err, g.logins.Load())
+	}
+}
+
+type countSink struct{ rings, motions int }
+
+func (c *countSink) ring()                { c.rings++ }
+func (c *countSink) motion()              { c.motions++ }
+func (c *countSink) face()                {}
+func (c *countSink) status(*bool, string) {}
+func (c *countSink) online(bool)          {}
+
+func TestEvents(t *testing.T) {
+	s := &countSink{}
+	w := &watcher{sink: s, kind: kinds[0]}
+	now := time.Now()
+	step := func(d time.Duration, v map[string]string) { now = now.Add(d); w.update(now, v) }
+	step(0, map[string]string{traitButton: "1@1", resMotion: "a"})
+	step(5*time.Second, map[string]string{traitButton: "1@1", resMotion: "a"})
+	if s.rings+s.motions != 0 {
+		t.Fatal("old events fired")
+	}
+	step(5*time.Second, map[string]string{traitButton: "1@2", resMotion: "a"})
+	step(5*time.Second, map[string]string{traitButton: "1@2", resRing: "x", resMotion: "b"})
+	if s.rings != 1 || s.motions != 1 {
+		t.Fatal(s)
+	}
+	step(5*time.Minute, map[string]string{traitButton: "1@3"})
+	if s.rings != 1 {
+		t.Fatal("event from an outage fired late")
+	}
+	step(5*time.Second, map[string]string{traitButton: "1@4"})
+	if s.rings != 2 {
+		t.Fatal(s)
+	}
+}
+
+func TestSPS(t *testing.T) {
+	for _, s := range []string{"1920x1080", "1280x720", "640x360"} {
+		b, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s="+s, "-frames:v", "1", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-f", "h264", "-").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		w, h := spsSize(spsOf(b))
+		if got := fmt.Sprintf("%dx%d", w, h); got != s {
+			t.Errorf("%s != %s", got, s)
+		}
+	}
+}
+
+// TestSelfTest runs the check for the user's computer, with automatic search.
+func TestSelfTest(t *testing.T) {
+	startSim(t, 0)
+	t.Chdir(t.TempDir())
+	for k, v := range map[string]string{"G4_EMAIL": "a@b.c", "G4_PASSWORD": "pw", "G4_REGION": "EU"} {
+		t.Setenv(k, v)
+	}
+	null, _ := os.Open(os.DevNull)
+	defer null.Close()
+	old := os.Stdin
+	os.Stdin = null
+	defer func() { os.Stdin = old }()
+	if err := selfTest(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e := decodeErrors("aqara-test-g2hpro.ts"); e != "" {
+		t.Error(e)
+	}
+}
+
+func TestHandshakeVariants(t *testing.T) {
+	g := startSim(t, 0)
+	g.split.Store(true)
+	g.lossy.Store(true)
+	record(t, testHub(t), 3*time.Second)
+}
+
+// Lost datagrams that the chime repeats must not cost a single picture, and
+// a doorbell without sound still gives a steady audio track.
+func TestRepeatedDatagramsAndNoSound(t *testing.T) {
+	g := startSim(t, 300)
+	g.repeat.Store(true)
+	g.mute.Store(true)
+	p := record(t, testHub(t), 8*time.Second)
+	if e := decodeErrors(p); e != "" {
+		t.Errorf("decoder complains: %s", e)
+	}
+	for _, s := range []string{"v", "a"} {
+		b, _ := exec.Command("ffprobe", "-v", "error", "-select_streams", s, "-show_entries", "packet=pts_time", "-of", "csv=p=0", p).Output()
+		last, n := 0.0, 0
+		for _, l := range strings.Fields(string(b)) {
+			v, err := strconv.ParseFloat(strings.Trim(l, ","), 64)
+			if err != nil {
+				t.Fatal(l, err)
+			}
+			if n > 0 && v-last > 0.3 {
+				t.Errorf("%s: gap of %.2f s at %.2f", s, v-last, v)
+			}
+			last = v
+			n++
+		}
+		t.Logf("%s: %d packets, last at %.2f s", s, n, last)
+		if n < 50 {
+			t.Errorf("%s: only %d packets", s, n)
+		}
+	}
+}
+
+func TestAcknowledgements(t *testing.T) {
+	g := startSim(t, 0)
+	record(t, testHub(t), 5*time.Second)
+	acked := 0
+	g.acked.Range(func(any, any) bool { acked++; return true })
+	sent, pkts := int(g.sent.Load()), int(g.ackPkts.Load())
+	t.Logf("%d datagrams, %d acknowledged in %d packets", sent, acked, pkts)
+	if acked < sent*98/100 || pkts > sent/2 {
+		t.Error("acknowledgements missing or not combined")
+	}
+}
+
+func TestStallAsksForKeyFrame(t *testing.T) {
+	g := startSim(t, 0)
+	g.stall.Store(true)
+	ch := testHub(t).subscribe()
+	var last time.Time
+	var longest time.Duration
+	for end := time.Now().Add(8 * time.Second); time.Now().Before(end); {
+		f, ok := <-ch
+		if !ok {
+			t.Fatal("stream ended")
+		}
+		if f.video {
+			if !last.IsZero() {
+				longest = max(longest, time.Since(last))
+			}
+			last = time.Now()
+		}
+	}
+	t.Logf("longest pause %s", longest)
+	if g.stall.Load() || longest > time.Second || longest < pauseLimit {
+		t.Error("no quick recovery")
+	}
+}
+
+// Both cameras at the same time: each gets its own session and picture.
+func TestTwoCameras(t *testing.T) {
+	g := startSim(t, 0)
+	a, b := testHub(t), testHubOf(t, "g2hpro")
+	other := a.subscribe()
+	go func() {
+		for range other {
+		}
+	}()
+	p := record(t, b, 5*time.Second)
+	a.unsubscribe(other)
+	if e := decodeErrors(p); e != "" {
+		t.Error(e)
+	}
+	if g.sessions.Load() != 1 || g.second.sessions.Load() != 1 {
+		t.Error("sessions", g.sessions.Load(), g.second.sessions.Load())
+	}
+}
+
+func TestG2HEvents(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	s := &countSink{}
+	cam := camera{device{DID: simDID2}, kinds[1], "g2hpro"}
+	w := &watcher{sink: s, kind: cam.kind}
+	step := func(want int, what string) {
+		t.Helper()
+		v, err := readEvents(context.Background(), h.cloud, cam)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.update(time.Now(), v); s.motions != want {
+			t.Fatalf("%s: %d motions, want %d", what, s.motions, want)
+		}
+	}
+	step(0, "start")
+	g.second.occupied.Store(true)
+	step(1, "motion begins")
+	step(1, "motion lasts")
+	g.second.occupied.Store(false)
+	step(1, "motion ends")
+	g.second.occupied.Store(true)
+	step(2, "motion again")
+	g.second.humanAt.Store(5)
+	step(3, "person")
+	g.second.noTraits.Store(true)
+	step(3, "traits refused, resources still work")
+}
+
+func TestCameraNames(t *testing.T) {
+	in := []device{{"c", "", "lumi.camera.agl001"}, {"b", "", "lumi.camera.agl002"}, {"a", "", "lumi.camera.agl001"}, {"d", "", "lumi.plug"}}
+	names := map[string]string{}
+	var got []string
+	for _, c := range pickCameras(in, "", names) {
+		got = append(got, c.slug+"="+c.DID)
+	}
+	if s := strings.Join(got, " "); s != "g4=b g2hpro=a g2hpro_2=c" {
+		t.Error(s)
+	}
+	path := t.TempDir() + "/cameras.json"
+	saveNames(path, names)
+	in = append(in[:2:2], device{"0", "", "lumi.camera.agl001"}) // "a" is gone, "0" is new
+	got = nil
+	for _, c := range pickCameras(in, "", loadNames(path)) {
+		got = append(got, c.slug+"="+c.DID)
+	}
+	if s := strings.Join(got, " "); s != "g4=b g2hpro_3=0 g2hpro_2=c" {
+		t.Error("names changed:", s)
+	}
+}

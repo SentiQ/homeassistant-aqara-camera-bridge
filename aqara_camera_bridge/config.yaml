@@ -1,0 +1,40 @@
+name: Aqara Camera Bridge
+version: "0.4.0"
+slug: aqara_camera_bridge
+url: https://github.com/SentiQ/homeassistant-aqara-camera-bridge
+description: Aqara Doorbell G4 und Camera Hub G2H Pro zusätzlich zu Apple Home, ohne HomeKit anzufassen
+arch: [aarch64, amd64]
+init: false
+startup: services
+boot: auto
+stage: experimental
+host_network: true
+homeassistant_api: true
+services:
+  - mqtt:want
+options:
+  email: ""
+  password: ""
+  region: EU
+  quality: 1080p
+  g2h_quality: 1080p
+  poll_seconds: 5
+  ring_live_seconds: 30
+  create_cameras: true
+schema:
+  email: str
+  password: password
+  region: list(EU|US|AU|CN|RU|KR)
+  hub_ip: match(^(\d{1,3}(\.\d{1,3}){3})?$)?
+  device_id: str?
+  quality: list(1080p|720p|360p)
+  g2h_ip: match(^(\d{1,3}(\.\d{1,3}){3})?$)?
+  g2h_quality: list(1080p|720p|360p)
+  poll_seconds: int(3,60)
+  ring_live_seconds: int(0,120)
+  create_cameras: bool
+  rtsp_password: password?
+  mqtt_url: str?
+  mqtt_user: str?
+  mqtt_password: password?
+  debug: bool?
