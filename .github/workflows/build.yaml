@@ -97,3 +97,20 @@ jobs:
             latest
           registry-prefix: ${{ env.REGISTRY_PREFIX }}
           skip-existing: ${{ needs.prepare.outputs.version }}
+
+  check: # what Home Assistant does: download without a login, then start
+    name: Check on ${{ matrix.os }}
+    needs: [prepare, manifest]
+    runs-on: ${{ matrix.os }}
+    permissions: {}
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      IMAGE: ghcr.io/sentiq/aqara-camera-bridge:${{ needs.prepare.outputs.version }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - run: |
+          docker pull -q "$IMAGE"
+          test "$(docker inspect -f '{{index .Config.Labels "io.hass.version"}}' "$IMAGE")" = "$VERSION"
+          docker run --rm --entrypoint sh "$IMAGE" -ec 'uname -m; go2rtc --version; ffmpeg -version | head -n 1; tini --version; aqara-g4 2>&1 | grep usage'

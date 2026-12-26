@@ -7,6 +7,8 @@
 This app adds your Aqara cameras to Home Assistant as well. Their pairing with Apple Home stays
 as it is, and you can keep using HomeKit Secure Video.
 
+![Dashboard with two cameras, doorbell and motion, with example pictures](images/dashboard.png)
+
 ## Supported cameras
 
 | Camera | Status |
@@ -23,8 +25,9 @@ as it is, and you can keep using HomeKit Secure Video.
 protocol, but nobody has tried it with this app yet. For some variants of the G5 Pro and the G2H
 even that is an assumption. Motion may be missing, most likely on the G2H, and there is no
 picture if the camera sends H.265. Whether HomeKit Secure Video keeps recording during a live view
-is unknown too. Please open an
-[issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues) and say how it went.
+is unknown too. Please fill in the
+[camera report](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues/new?template=camera-report.yml)
+and say how it went, also if everything works.
 
 ## What you get
 
@@ -42,6 +45,8 @@ is unknown too. Please open an
 
 In Home Assistant every camera appears as two devices: the live view under **Generic Camera**,
 everything else under **MQTT**. Without the MQTT integration you only get the live view.
+
+<img src="images/sensors.png" width="560" alt="Device page of the G4 with its sensors, with an example picture">
 
 Several cameras can run at the same time. If you add one to Aqara Home later, restart the app.
 Other models are skipped, the log names them. Two-way audio is not included.
@@ -103,8 +108,8 @@ The names of the menu items may differ between versions of Aqara Home.
    ```
    https://github.com/SentiQ/homeassistant-aqara-camera-bridge
    ```
-2. Install **Aqara Camera Bridge** from the app store. This takes a few minutes, because Home
-   Assistant builds the app itself.
+2. Install **Aqara Camera Bridge** from the app store. Home Assistant downloads a finished
+   image, nothing is built on your device.
 3. Enter e-mail, password and region under **Configuration** and start the app.
 
 Everything else appears by itself: the cameras with live view as Generic Camera, the doorbell
@@ -144,6 +149,8 @@ the documentation, the licence (MIT) is in [LICENSE](LICENSE).
 Die App bringt deine Aqara-Kameras zusätzlich in Home Assistant.
 Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sich weiter nutzen.
 
+![Dashboard mit zwei Kameras, Klingel und Bewegung, mit Beispielbildern](images/dashboard.png)
+
 ## Unterstützte Kameras
 
 | Kamera | Stand |
@@ -159,8 +166,9 @@ Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sic
 spricht die Kamera dasselbe Protokoll, mit dieser App hat sie aber noch niemand ausprobiert.
 Bei einzelnen Varianten von G5 Pro und G2H ist auch das nur eine Annahme. Bewegung kann fehlen, am
 ehesten beim G2H, und wenn die Kamera H.265 sendet, gibt es kein Bild. Ob HomeKit Secure Video
-während eines Livebilds weiter aufnimmt, ist hier ebenfalls offen. Schreib gern in
-einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues), wie es lief.
+während eines Livebilds weiter aufnimmt, ist hier ebenfalls offen. Fülle bitte die
+[Rückmeldung zur Kamera](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues/new?template=camera-report.yml)
+aus, auch wenn alles klappt.
 
 ## Was du bekommst
 
@@ -178,6 +186,8 @@ einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues
 
 In Home Assistant erscheint jede Kamera als zwei Geräte: das Livebild unter **Generic Camera**
 (Allgemeine Kamera), alles andere unter **MQTT**. Ohne die MQTT-Integration gibt es nur das Livebild.
+
+<img src="images/sensors.png" width="560" alt="Geräteseite der G4 mit ihren Sensoren, mit einem Beispielbild">
 
 Mehrere Kameras laufen gleichzeitig. Kommt in Aqara Home später eine dazu, starte die App neu.
 Andere Modelle werden übersprungen, das Protokoll nennt sie. Gegensprechen ist nicht enthalten.
@@ -239,8 +249,8 @@ Die Menüpunkte können je nach Version von Aqara Home etwas anders heißen.
    ```
    https://github.com/SentiQ/homeassistant-aqara-camera-bridge
    ```
-2. Installiere **Aqara Camera Bridge** aus dem App-Store. Das dauert einige Minuten, weil
-   Home Assistant die App selbst baut.
+2. Installiere **Aqara Camera Bridge** aus dem App-Store. Home Assistant lädt ein
+   fertiges Image, auf deinem Gerät wird nichts gebaut.
 3. Trage unter **Konfiguration** E-Mail, Passwort und Region ein und starte die App.
 
 Danach erscheint alles von selbst: die Kameras mit Livebild als Generic Camera (Allgemeine

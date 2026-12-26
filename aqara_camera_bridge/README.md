@@ -23,8 +23,9 @@ as it is, and you can keep using HomeKit Secure Video.
 protocol, but nobody has tried it with this app yet. For some variants of the G5 Pro and the G2H
 even that is an assumption. Motion may be missing, most likely on the G2H, and there is no
 picture if the camera sends H.265. Whether HomeKit Secure Video keeps recording during a live view
-is unknown too. Please open an
-[issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues) and say how it went.
+is unknown too. Please fill in the
+[camera report](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues/new?template=camera-report.yml)
+and say how it went, also if everything works.
 
 ## What you get
 
@@ -112,8 +113,9 @@ Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sic
 spricht die Kamera dasselbe Protokoll, mit dieser App hat sie aber noch niemand ausprobiert.
 Bei einzelnen Varianten von G5 Pro und G2H ist auch das nur eine Annahme. Bewegung kann fehlen, am
 ehesten beim G2H, und wenn die Kamera H.265 sendet, gibt es kein Bild. Ob HomeKit Secure Video
-während eines Livebilds weiter aufnimmt, ist hier ebenfalls offen. Schreib gern in
-einem [Issue](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues), wie es lief.
+während eines Livebilds weiter aufnimmt, ist hier ebenfalls offen. Fülle bitte die
+[Rückmeldung zur Kamera](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/issues/new?template=camera-report.yml)
+aus, auch wenn alles klappt.
 
 ## Was du bekommst
 

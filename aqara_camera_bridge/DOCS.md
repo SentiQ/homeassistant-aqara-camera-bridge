@@ -39,7 +39,7 @@ no pairing, no HomeKit code, no removal from Apple Home.
 
 1. Open **Settings → Apps → App store** (formerly “Add-ons”), choose **Repositories** from the menu
    at the top right and add `https://github.com/SentiQ/homeassistant-aqara-camera-bridge`.
-2. Install **Aqara Camera Bridge** (builds for a few minutes).
+2. Install **Aqara Camera Bridge**.
 3. Enter e-mail, password and region in the configuration, then start the app. Doorbell, motion and
    last picture appear by themselves under MQTT.
 4. The app adds the cameras with live view to Home Assistant after the start, as **Generic Camera**
@@ -147,7 +147,7 @@ aus Apple Home.
 
 1. **Einstellungen → Apps → App-Store** öffnen (früher „Add-ons“), oben rechts im Menü
    **Repositories** wählen und `https://github.com/SentiQ/homeassistant-aqara-camera-bridge` hinzufügen.
-2. **Aqara Camera Bridge** installieren (baut einige Minuten).
+2. **Aqara Camera Bridge** installieren.
 3. In der Konfiguration E-Mail, Passwort und Region eintragen, dann starten.
    Klingel, Bewegung und letztes Bild erscheinen von selbst unter MQTT.
 4. Die Kameras mit Livebild legt die App nach dem Start selbst in Home Assistant an,

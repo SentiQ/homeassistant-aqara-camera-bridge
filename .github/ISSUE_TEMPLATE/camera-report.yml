@@ -1,0 +1,94 @@
+name: Camera report / Rückmeldung zu einer Kamera
+description: Tell us whether your camera works, good news included. / Sag uns, ob deine Kamera funktioniert, auch wenn alles klappt.
+title: "Camera report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Reports on experimental cameras (G3, E1, G5 Pro, G2H) help most. You can write in English or German.
+
+        Danke! Am meisten helfen Rückmeldungen zu experimentellen Kameras (G3, E1, G5 Pro, G2H). Du kannst auf Deutsch oder Englisch schreiben.
+
+        **This page is public. Do not post passwords, e-mail addresses or pictures from your home. / Diese Seite ist öffentlich. Bitte keine Passwörter, E-Mail-Adressen oder Bilder aus deinem Zuhause posten.**
+  - type: dropdown
+    id: camera
+    attributes:
+      label: Camera / Kamera
+      options:
+        - Camera Hub G3
+        - Camera E1
+        - Camera Hub G5 Pro
+        - Camera Hub G2H
+        - Camera Hub G2H Pro
+        - Doorbell G4
+        - Other / Andere
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model id / Modellkennung
+      description: The log shows it at the start, in brackets after the name. / Steht beim Start im Protokoll in Klammern hinter dem Namen.
+      placeholder: lumi.camera.gwpgl1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / Version der App
+      placeholder: 0.6.1
+    validations:
+      required: true
+  - type: dropdown
+    id: live
+    attributes:
+      label: Live view / Livebild
+      options:
+        - Works / Funktioniert
+        - Works with problems / Funktioniert mit Problemen
+        - No picture / Kein Bild
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: Sound / Ton
+      options:
+        - Works / Funktioniert
+        - Does not work / Funktioniert nicht
+        - Not checked / Nicht geprüft
+    validations:
+      required: true
+  - type: dropdown
+    id: motion
+    attributes:
+      label: Motion / Bewegung
+      description: Motion detection has to be switched on in Aqara Home. / Die Bewegungserkennung muss in Aqara Home eingeschaltet sein.
+      options:
+        - Works / Funktioniert
+        - Does not work / Funktioniert nicht
+        - Not checked / Nicht geprüft
+    validations:
+      required: true
+  - type: dropdown
+    id: hksv
+    attributes:
+      label: HomeKit Secure Video
+      description: Does Apple Home still record while the live view is open in Home Assistant? / Nimmt Apple Home weiter auf, während das Livebild in Home Assistant offen ist?
+      options:
+        - "Yes / Ja"
+        - "No / Nein"
+        - Not used or not checked / Nicht genutzt oder nicht geprüft
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / Anmerkungen
+      description: What happened? Picture size, region of the account, anything unusual. / Was ist passiert? Bildgröße, Region des Kontos, Auffälliges.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Protokoll
+      description: Only needed if something does not work. It contains camera names, local IP addresses and maybe device ids. Remove what you do not want to share. / Nur nötig, wenn etwas nicht klappt. Es enthält Kameranamen, lokale IP-Adressen und eventuell Geräte-IDs. Entferne, was du nicht teilen möchtest.
+      render: text
