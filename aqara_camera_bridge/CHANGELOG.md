@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Home Assistant downloads a finished image now instead of building the app itself. Installing and updating is much faster
+
 ## 0.6.0
 
 - Settings in English and German

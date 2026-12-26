@@ -17,5 +17,5 @@ RUN set -eu; \
     echo "$sum  /usr/local/bin/go2rtc" | sha256sum -c; \
     chmod +x /usr/local/bin/go2rtc
 COPY --from=build /aqara-g4 /usr/local/bin/aqara-g4
-LABEL io.hass.type="app" io.hass.version="0.6.0" io.hass.arch="aarch64|amd64"
+LABEL io.hass.type="app" io.hass.version="0.6.1" io.hass.arch="aarch64|amd64"
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/aqara-g4", "serve"]

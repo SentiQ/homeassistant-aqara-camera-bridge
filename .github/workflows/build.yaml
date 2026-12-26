@@ -1,0 +1,99 @@
+# Builds the images Home Assistant downloads: ghcr.io/sentiq/aqara-camera-bridge
+#
+# To release a version, raise it in config.yaml and Dockerfile, push that to a
+# branch release/<version> and wait for the images. Then merge into main: users
+# are offered the update as soon as it is there, so the images have to exist first.
+# An existing version is never overwritten.
+name: Build
+
+on:
+  push:
+    branches: [main, "release/**"]
+    paths: ["aqara_camera_bridge/**", ".github/workflows/build.yaml"]
+  pull_request:
+    paths: ["aqara_camera_bridge/**", ".github/workflows/build.yaml"]
+
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
+permissions:
+  contents: read
+
+env:
+  ARCHITECTURES: '["amd64", "aarch64"]'
+  IMAGE_NAME: aqara-camera-bridge
+  REGISTRY_PREFIX: ghcr.io/sentiq
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        working-directory: aqara_camera_bridge
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' config.yaml)
+          test -n "$version"
+          grep -qF "io.hass.version=\"$version\"" Dockerfile || { echo "::error::Dockerfile has another version than config.yaml"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          image-name: ${{ env.IMAGE_NAME }}
+          registry-prefix: ${{ env.REGISTRY_PREFIX }}
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write # signature
+      packages: write
+    strategy:
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: home-assistant/builder/actions/build-image@2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          context: aqara_camera_bridge
+          image: ${{ matrix.image }}
+          image-tags: |
+            ${{ needs.prepare.outputs.version }}
+            latest
+          labels: |
+            io.hass.type=app
+            org.opencontainers.image.licenses=MIT
+          push: ${{ github.event_name == 'push' }}
+          skip-existing: ${{ needs.prepare.outputs.version }}
+          version: ${{ needs.prepare.outputs.version }}
+
+  manifest:
+    needs: [prepare, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      packages: write
+    steps:
+      - uses: home-assistant/builder/actions/publish-multi-arch-manifest@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          image-name: ${{ env.IMAGE_NAME }}
+          image-tags: |
+            ${{ needs.prepare.outputs.version }}
+            latest
+          registry-prefix: ${{ env.REGISTRY_PREFIX }}
+          skip-existing: ${{ needs.prepare.outputs.version }}
