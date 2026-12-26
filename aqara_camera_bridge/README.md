@@ -21,6 +21,9 @@ pairing with Apple Home stays as it is, and you can keep using HomeKit Secure Vi
 
 ¹ Motion detection has to be switched on in Aqara Home.
 
+In Home Assistant every camera appears as two devices: the live view under **Generic Camera**,
+everything else under **MQTT**. Without the MQTT integration you only get the live view.
+
 Several cameras can run at the same time. Two-way audio is not included.
 
 ## Which Aqara account?
@@ -87,6 +90,9 @@ Die Kopplung mit Apple Home bleibt unverändert, HomeKit Secure Video lässt sic
 | WLAN-Signal | ✅ | ✅ |
 
 ¹ Die Bewegungserkennung muss in Aqara Home eingeschaltet sein.
+
+In Home Assistant erscheint jede Kamera als zwei Geräte: das Livebild unter **Generic Camera**
+(Allgemeine Kamera), alles andere unter **MQTT**. Ohne die MQTT-Integration gibt es nur das Livebild.
 
 Mehrere Kameras laufen gleichzeitig. Gegensprechen ist nicht enthalten.
 
