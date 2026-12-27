@@ -1,5 +1,5 @@
 name: Aqara Camera Bridge
-version: "0.6.1"
+version: "0.6.2"
 slug: aqara_camera_bridge
 url: https://github.com/SentiQ/homeassistant-aqara-camera-bridge
 image: ghcr.io/sentiq/aqara-camera-bridge

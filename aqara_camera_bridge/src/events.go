@@ -20,6 +20,10 @@ const (
 	resRing   = "13.12.85" // bell_ring in the Aqara Open API
 	resFace   = "13.95.85"
 
+	resPIRRecord = "4.86.85" // G4: without it the doorbell reports no motion
+	resMotionOn  = "14.70.85"
+	resFaceOn    = "14.75.85"
+
 	// G2H Pro
 	traitOccupancy = "5.160.33000" // OccupancySensing, a state
 	traitHuman     = "3.216.20215" // HumanRecognitionReport
@@ -103,6 +107,7 @@ func pollEvents(ctx context.Context, c *cloud, cam camera, every time.Duration, 
 	wait, failed := every, 0
 	var nextStatus time.Time
 	first := true
+	off := map[string]bool{}
 	for {
 		values, err := readEvents(ctx, c, cam)
 		if err == nil {
@@ -117,6 +122,7 @@ func pollEvents(ctx context.Context, c *cloud, cam camera, every time.Duration, 
 			if time.Now().After(nextStatus) {
 				nextStatus = time.Now().Add(statusEvery)
 				readStatus(ctx, c, cam, sink)
+				checkSwitches(ctx, c, cam, off)
 			}
 		} else if ctx.Err() == nil {
 			if failed++; failed == 1 {
@@ -176,6 +182,30 @@ func readEvents(ctx context.Context, c *cloud, cam camera) (map[string]string, e
 		out[r.ID] = stamp(r.Value, r.Time)
 	}
 	return out, nil
+}
+
+// checkSwitches tells in the log when a detection is switched off in the Aqara
+// app. The camera then reports nothing, which looks like a fault of this app.
+func checkSwitches(ctx context.Context, c *cloud, cam camera, off map[string]bool) {
+	names := map[string]string{resMotionOn: "motion detection"}
+	if cam.kind.bell {
+		names = map[string]string{resPIRRecord: "recording of lingering persons", resFaceOn: "face recognition"}
+	}
+	for id, name := range names {
+		rs, err := c.resources(ctx, cam.DID, id)
+		if err != nil {
+			continue
+		}
+		for _, r := range rs {
+			now := r.ID == id && fmt.Sprint(r.Value) == "0"
+			if now && !off[id] {
+				logf("%s: %s is switched off in the Aqara app, so Home Assistant gets no such events", cam.title(), name)
+			} else if !now && off[id] {
+				logf("%s: %s is switched on now", cam.title(), name)
+			}
+			off[id] = now
+		}
+	}
 }
 
 func readStatus(ctx context.Context, c *cloud, cam camera, sink eventSink) {

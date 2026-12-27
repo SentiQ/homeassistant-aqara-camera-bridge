@@ -30,34 +30,35 @@ const (
 )
 
 type simG4 struct {
-	did, p2p string
-	second   *simG4 // a G2H Pro in the same home and network
-	occupied atomic.Bool
-	humanAt  atomic.Int64
-	noTraits atomic.Bool
-	t        testing.TB
-	key      cs2Key
-	priv     *ecdh.PrivateKey
-	clips    map[int][]frame // by quality channel
-	mute     atomic.Bool     // sends no sound
-	repeat   atomic.Bool     // sends lost datagrams again after 700 ms
-	sent     atomic.Int32    // datagrams, first copies
-	ackPkts  atomic.Int32
-	acked    sync.Map
-	frozen   atomic.Int32 // 1: the picture stops after 3 s, 2: it has stopped until a key frame is requested
-	stops    atomic.Int32 // sessions ended by the app
-	stall    atomic.Bool  // stops after 3 s until a key frame is requested
-	drop     int          // lose every nth video datagram
-	mu       sync.Mutex
-	appPub   []byte
-	ringTime atomic.Int64
-	sessions atomic.Int32
-	active   atomic.Int32
-	badAuth  atomic.Bool
-	expire   atomic.Bool
-	logins   atomic.Int32
-	split    atomic.Bool // answers search and handshake from different ports
-	lossy    atomic.Bool // loses the first copy of every command
+	did, p2p     string
+	second       *simG4 // a G2H Pro in the same home and network
+	occupied     atomic.Bool
+	humanAt      atomic.Int64
+	noTraits     atomic.Bool
+	motionSwitch atomic.Value // string, unset: unknown to the camera
+	t            testing.TB
+	key          cs2Key
+	priv         *ecdh.PrivateKey
+	clips        map[int][]frame // by quality channel
+	mute         atomic.Bool     // sends no sound
+	repeat       atomic.Bool     // sends lost datagrams again after 700 ms
+	sent         atomic.Int32    // datagrams, first copies
+	ackPkts      atomic.Int32
+	acked        sync.Map
+	frozen       atomic.Int32 // 1: the picture stops after 3 s, 2: it has stopped until a key frame is requested
+	stops        atomic.Int32 // sessions ended by the app
+	stall        atomic.Bool  // stops after 3 s until a key frame is requested
+	drop         int          // lose every nth video datagram
+	mu           sync.Mutex
+	appPub       []byte
+	ringTime     atomic.Int64
+	sessions     atomic.Int32
+	active       atomic.Int32
+	badAuth      atomic.Bool
+	expire       atomic.Bool
+	logins       atomic.Int32
+	split        atomic.Bool // answers search and handshake from different ports
+	lossy        atomic.Bool // loses the first copy of every command
 }
 
 func clip(t testing.TB, size string) []frame {
@@ -221,6 +222,10 @@ func (g *simG4) cloud() *httptest.Server {
 				map[string]any{"path": traitButton, "value": 1, "traitTime": g.ringTime.Load()},
 				map[string]any{"path": traitLowBatt, "value": 0}, map[string]any{"path": traitWifiRSSI, "value": -58}}}})
 		case strings.HasSuffix(r.URL.Path, "/resourceId"):
+			if sw := g.motionSwitch.Load(); sw != nil && strings.Contains(string(body), resMotionOn) {
+				reply(0, []any{map[string]any{"resourceId": resMotionOn, "value": sw}})
+				return
+			}
 			reply(0, []any{map[string]any{"resourceId": resMotion, "value": "5"}})
 		default:
 			reply(404, nil)

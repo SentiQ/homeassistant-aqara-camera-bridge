@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- The log tells when motion detection or face recognition is switched off in the Aqara app. The camera then reports nothing, and Home Assistant shows no motion
+- The documentation explains which switches the G4 and the other cameras need
+- HomeKit Secure Video during a live view is confirmed for the G2H Pro as well
+
 ## 0.6.1
 
 - Home Assistant downloads a finished image now instead of building the app itself. Installing and updating is much faster

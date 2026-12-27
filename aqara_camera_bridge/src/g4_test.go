@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -185,6 +186,31 @@ func TestEventsAfterOneSourceFailed(t *testing.T) {
 	step(0, map[string]string{resCamMotion: "old", traitOccupancy: "1@1", traitHuman: ""})
 	step(1, map[string]string{resCamMotion: "old", traitOccupancy: "1@2", traitHuman: ""})
 	step(2, map[string]string{resCamMotion: "old", traitOccupancy: "1@2", traitHuman: "x@3"}) // first one ever
+}
+
+func TestSwitchedOffDetections(t *testing.T) {
+	g := startSim(t, 0)
+	h := testHub(t)
+	var out strings.Builder
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+	off := map[string]bool{}
+	cam := camera{device{DID: simDID2, Name: "Room"}, kinds[1], "g2hpro"}
+	check := func(want string) {
+		t.Helper()
+		out.Reset()
+		checkSwitches(t.Context(), h.cloud, cam, off)
+		if s := out.String(); want == "" && s != "" || !strings.Contains(s, want) {
+			t.Errorf("log %q, want %q", s, want)
+		}
+	}
+	check("") // the camera does not know the switch
+	g.second.motionSwitch.Store("0")
+	check("motion detection is switched off")
+	check("")
+	g.second.motionSwitch.Store("1")
+	check("switched on now")
+	check("")
 }
 
 func TestLanguage(t *testing.T) {
