@@ -18,7 +18,7 @@ var errRecorded = errors.New("done")
 
 // selfTest checks the whole path on any computer in the same network and
 // records a few seconds, without Home Assistant.
-func selfTest(ctx context.Context) error {
+func selfTest(ctx context.Context, eventsOnly bool) error {
 	in := bufio.NewReader(os.Stdin)
 	ask := func(q, k, def string) string {
 		if v := os.Getenv(k); v != "" {
@@ -55,6 +55,13 @@ func selfTest(ctx context.Context) error {
 	fmt.Println("OK  Anmeldung, gefundene Kameras:")
 	for _, cam := range cams {
 		fmt.Printf("    %s (%s, %s)\n", cam.title(), cam.kind.label, cam.Model)
+	}
+	if eventsOnly {
+		d, err := time.ParseDuration(os.Getenv("AQARA_EVENT_TIME"))
+		if err != nil {
+			d = 5 * time.Minute
+		}
+		return eventTest(ctx, c, cams, d)
 	}
 	// The G4 is known to work, so the test takes the other cameras if any.
 	if others := slices.DeleteFunc(slices.Clone(cams), func(c camera) bool { return c.kind.bell }); len(others) > 0 {

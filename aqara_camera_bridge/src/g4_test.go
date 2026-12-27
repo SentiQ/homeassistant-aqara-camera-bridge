@@ -350,11 +350,19 @@ func TestSelfTest(t *testing.T) {
 	old := os.Stdin
 	os.Stdin = null
 	defer func() { os.Stdin = old }()
-	if err := selfTest(context.Background()); err != nil {
+	if err := selfTest(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
 	if e := decodeErrors("aqara-test-g2hpro.ts"); e != "" {
 		t.Error(e)
+	}
+	t.Setenv("AQARA_EVENT_TIME", "4s")
+	if err := selfTest(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile("aqara-events.log")
+	if s := string(b); !strings.Contains(s, "camera g4") || !strings.Contains(s, "START  g4 "+traitButton) {
+		t.Errorf("log of the event test: %s", s)
 	}
 }
 

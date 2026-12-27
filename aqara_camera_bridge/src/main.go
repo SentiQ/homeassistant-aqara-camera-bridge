@@ -81,10 +81,16 @@ func main() {
 	case "pipe":
 		err = pipe(ctx, os.Args[2:])
 	case "test":
-		err = selfTest(ctx)
+		err = selfTest(ctx, false)
+	case "events":
+		err = selfTest(ctx, true)
 	case "":
+		if strings.HasPrefix(filepath.Base(os.Args[0]), "aqara-events") {
+			err = selfTest(ctx, true)
+			break
+		}
 		if strings.HasPrefix(filepath.Base(os.Args[0]), "g4-test") || strings.HasPrefix(filepath.Base(os.Args[0]), "aqara-test") {
-			err = selfTest(ctx)
+			err = selfTest(ctx, false)
 			break
 		}
 		fallthrough
