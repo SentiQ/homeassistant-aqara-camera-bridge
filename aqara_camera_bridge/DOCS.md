@@ -3,8 +3,8 @@
 **English** · [Deutsch](#deutsch)
 
 Adds Aqara cameras to Home Assistant as well. Their pairing with Apple Home stays as it is. That
-HomeKit Secure Video keeps recording during a live view is confirmed for the G4, not yet for the
-other cameras.
+HomeKit Secure Video keeps recording during a live view is confirmed for the G4 and the G2H
+Pro, not yet for the other cameras.
 
 The Doorbell G4 and the Camera Hub G2H Pro are tested. The Camera Hub G3, Camera E1, Camera Hub
 G5 Pro and Camera Hub G2H are included as experimental: they speak the same protocol, but have
@@ -109,7 +109,7 @@ break it.
 
 Bringt Aqara-Kameras zusätzlich in Home Assistant. Die Kopplung mit Apple Home bleibt,
 wie sie ist. Dass HomeKit Secure Video auch während eines Livebilds weiter aufnimmt, ist bei
-der G4 bestätigt, bei den übrigen Kameras noch nicht.
+der G4 und der G2H Pro bestätigt, bei den übrigen Kameras noch nicht.
 
 Erprobt sind die Doorbell G4 und der Camera Hub G2H Pro. Experimentell dabei sind Camera
 Hub G3, Camera E1, Camera Hub G5 Pro und Camera Hub G2H: Sie sprechen dasselbe Protokoll,

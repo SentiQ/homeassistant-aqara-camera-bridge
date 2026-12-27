@@ -122,8 +122,8 @@ and the sensors under MQTT. If a camera cannot be reached at the moment, the app
 - **Do not leave the live view of the G4 open all the time**, and do not switch on “Preload
   stream”. Both put a strain on the battery and Wi-Fi of the doorbell.
 - **Check HomeKit Secure Video once:** Open the live view in Home Assistant, walk past the
-  camera and see whether the clip shows up in Apple Home. This is confirmed for the G4 and not
-  yet confirmed for the G2H Pro.
+  camera and see whether the clip shows up in Apple Home. This is confirmed for the G4 and
+  the G2H Pro.
 
 All settings, the addresses of the live views and help with errors are in the **Documentation**
 tab ([DOCS.md](aqara_camera_bridge/DOCS.md)).
@@ -264,8 +264,8 @@ App sie später an.
 - **Lass das Livebild der G4 nicht dauerhaft offen** und schalte „Preload stream“ nicht ein.
   Beides belastet Batterie und WLAN der Klingel.
 - **Prüfe einmal HomeKit Secure Video:** Öffne das Livebild in Home Assistant, geh vor der
-  Kamera vorbei und sieh in Apple Home nach, ob der Clip da ist. Bei der G4 ist das
-  bestätigt, bei der G2H Pro steht die Bestätigung noch aus.
+  Kamera vorbei und sieh in Apple Home nach, ob der Clip da ist. Bei der G4 und der
+  G2H Pro ist das bestätigt.
 
 Alle Einstellungen, die Adressen der Livebilder und Hilfe bei Fehlern stehen im Reiter
 **Dokumentation** ([DOCS.md](aqara_camera_bridge/DOCS.md)).
