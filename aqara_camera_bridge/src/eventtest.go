@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"slices"
@@ -18,7 +19,10 @@ var reportSettings = map[string]string{
 }
 
 var eventNames = []string{"detect_human_event", "human_detect_event", "person_detect_event", "detect_face_event",
-	"detect_stranger_face_event", "detect_pets_event", "mdtrigger", "soundtrigger", "bell_ring"}
+	"detect_stranger_face_event", "detect_pets_event", "mdtrigger", "soundtrigger", "bell_ring",
+	"pir_event", "pir_trigger", "pir_detect_event", "detect_pir_event", "motion_event", "move_event", "human_event",
+	"linger_event", "human_linger_event", "detect_linger_event", "loitering_event", "human_stay_event", "stay_event",
+	"damage_event", "dismantle_event", "tamper_event", "high_temp_event", "low_temp_event", "device_offline_event"}
 
 // eventTest watches everything that might report motion for a few minutes and
 // writes down what changes. It shows which values a camera really sends.
@@ -33,7 +37,9 @@ func eventTest(ctx context.Context, c *cloud, cams []camera, d time.Duration) er
 	}
 	short := func(v, t any) string { // names of persons stay out of the log
 		s := fmt.Sprint(v)
-		if len(s) > 13 || v != nil && s != "" && (s[0] < '0' || s[0] > '9') && s != "true" && s != "false" {
+		if digits(s) && len(s) <= 40 {
+			// ids stay readable
+		} else if len(s) > 13 || v != nil && s != "" && (s[0] < '0' || s[0] > '9') && s != "true" && s != "false" {
 			s = fmt.Sprintf("<%d characters, %s>", len(s), md5hex(s)[:6])
 		}
 		if ms, ok := millis(t); ok {
@@ -86,6 +92,10 @@ func eventTest(ctx context.Context, c *cloud, cams []camera, d time.Duration) er
 		}
 	}
 
+	cams = slices.DeleteFunc(slices.Clone(cams), func(c camera) bool { return !c.kind.bell })
+	if len(cams) == 0 {
+		return fmt.Errorf("no doorbell in this account")
+	}
 	for _, cam := range cams {
 		log("camera %s %s", cam.slug, cam.Model)
 		for id, name := range reportSettings {
@@ -113,13 +123,18 @@ func eventTest(ctx context.Context, c *cloud, cams []camera, d time.Duration) er
 		for part := range slices.Chunk(ids, 40) {
 			p.resources = append(p.resources, usable(ctx, c, cam, part)...)
 		}
+		if cam.kind.bell {
+			p.resources = append(p.resources, survey(ctx, c, cam, log)...)
+			slices.Sort(p.resources)
+			p.resources = slices.Compact(p.resources)
+		}
 		log("%s usable: %v %v", cam.slug, p.traits, p.resources)
 		probes[cam.DID] = p
 		read(cam, p, true)
 		fmt.Printf("OK  %s: %d Werte werden beobachtet\n", cam.title(), len(p.traits)+len(p.resources)+len(eventNames))
 	}
 
-	fmt.Printf("\nBitte jetzt nacheinander vor jede Kamera gehen, bei der Klingel auch das Gesicht zeigen.\nIch beobachte %d Minuten lang.\n\n", int(d.Minutes()))
+	fmt.Printf("\nBitte jetzt vor die Klingel gehen, ohne zu klingeln:\nerst etwa 20 Sekunden davor stehen, dann direkt in die Kamera schauen.\nIch beobachte %d Minuten lang.\n\n", int(d.Minutes()))
 	for end := time.Now().Add(d); time.Now().Before(end) && ctx.Err() == nil; {
 		for _, cam := range cams {
 			read(cam, probes[cam.DID], false)
@@ -160,4 +175,58 @@ func millis(t any) (int64, bool) {
 		}
 	}
 	return ms, ms > 1e12
+}
+
+func digits(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// survey asks for a wide range of ids and returns those with a value. It logs
+// all fields of an answer, one of them may name the id.
+func survey(ctx context.Context, c *cloud, cam camera, log func(string, ...any)) (found []string) {
+	fmt.Println("    Ich sehe nach, welche Werte die Klingel kennt, das dauert bis zu zwei Minuten ...")
+	var ids []string
+	for a := 0; a <= 15; a++ {
+		for b := 0; b <= 220; b++ {
+			ids = append(ids, fmt.Sprintf("%d.%d.85", a, b))
+		}
+	}
+	start := time.Now()
+	for part := range slices.Chunk(ids, 60) {
+		if ctx.Err() != nil || time.Since(start) > 2*time.Minute {
+			log("survey stopped at %s", part[0])
+			break
+		}
+		body, _ := json.Marshal(map[string]any{"data": []any{map[string]any{"options": part, "subjectId": cam.DID}}})
+		var res []map[string]any
+		if err := c.call(ctx, "POST", "/app/v1.0/lumi/res/query/by/resourceId", string(body), &res); err != nil {
+			log("survey from %s: %v", part[0], err)
+			continue
+		}
+		for _, r := range res {
+			id, _ := r["resourceId"].(string)
+			v := fmt.Sprint(r["value"])
+			if id == "" || r["value"] == nil || v == "" {
+				continue
+			}
+			found = append(found, id)
+			fields := ""
+			for k, x := range r {
+				if k != "value" && k != "subjectId" && k != "resourceId" && k != "timeStamp" {
+					fields += fmt.Sprintf(" %s=%.40v", k, x)
+				}
+			}
+			if !digits(v) {
+				v = fmt.Sprintf("<%d characters>", len(v))
+			}
+			log("KNOWN %s = %s @ %v%s", id, v, r["timeStamp"], fields)
+		}
+	}
+	log("survey: %d values in %s", len(found), time.Since(start))
+	return found
 }
