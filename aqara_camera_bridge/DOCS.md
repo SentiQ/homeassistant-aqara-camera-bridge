@@ -69,6 +69,19 @@ The sensors are named to match the language of Home Assistant (**Settings → Sy
 German, otherwise English. The option `language` sets it yourself. Restart the app after changing
 it. Entity ids do not change.
 
+## Motion and faces
+
+Apple Home detects motion by itself. For Home Assistant, detection has to be switched on in the
+**Aqara Home** app as well, in the settings of the camera:
+
+- **Motion on the G4:** switch on the video recording of loitering detection and keep power saving
+  mode off. This costs battery.
+- **Faces on the G4:** More Settings → Detection → Face Recognition.
+- **Other cameras:** switch on motion detection.
+
+The log of this app says at the start which of these is switched off. The menus may be named a
+little differently depending on the version of the app.
+
 ## Checking that HomeKit Secure Video still records
 
 Open the live view in Home Assistant, walk past the camera and then check in Apple Home whether the
@@ -176,6 +189,19 @@ Das Standbild ist immer das letzte gesehene Bild. Es weckt die Klingel nicht.
 Die Sensoren heißen so, wie es zur Sprache von Home Assistant passt (**Einstellungen → System →
 Allgemein**): Deutsch, sonst Englisch. Mit der Option `language` legst du sie fest. Nach einer
 Änderung dort die App neu starten. Entitäts-IDs ändern sich dabei nicht.
+
+## Bewegung und Gesichter
+
+Apple Home erkennt Bewegung selbst. Für Home Assistant muss die Erkennung zusätzlich in der App
+**Aqara Home** eingeschaltet sein, in den Einstellungen der Kamera:
+
+- **Bewegung bei der G4:** die Videoaufzeichnung der Verweilerkennung einschalten und den
+  Energiesparmodus ausgeschaltet lassen. Das kostet Batterie.
+- **Gesichter bei der G4:** Weitere Einstellungen → Erkennung → Gesichtserkennung.
+- **Übrige Kameras:** die Bewegungserkennung einschalten.
+
+Das Protokoll dieser App nennt beim Start, was davon ausgeschaltet ist. Die Menüs können je nach
+Version der App etwas anders heißen.
 
 ## Prüfen, ob HomeKit Secure Video weiter aufnimmt
 

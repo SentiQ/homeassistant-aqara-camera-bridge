@@ -32,14 +32,15 @@ and say how it went, also if everything works.
 | | Doorbell G4 | Other cameras |
 |---|:---:|:---:|
 | Live view up to 1080p with sound | ✅ | ✅ |
-| Motion | ✅ | ✅ ¹ |
+| Motion | ✅ ¹ | ✅ ¹ |
 | Last picture | ✅ | ✅ |
 | Doorbell press | ✅ | – |
-| Face recognised | ✅ | – |
+| Face recognised | ✅ ¹ | – |
 | Low battery warning | ✅ | – |
 | Wi-Fi signal | ✅ | ✅ |
 
-¹ Motion detection has to be switched on in Aqara Home. Not certain on experimental cameras.
+¹ Has to be switched on in Aqara Home, even if Apple Home already detects motion. The
+[documentation](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/blob/main/aqara_camera_bridge/DOCS.md#motion-and-faces) names the switches. Not certain on experimental cameras.
 
 In Home Assistant every camera appears as two devices: the live view under **Generic Camera**,
 everything else under **MQTT**. Without the MQTT integration you only get the live view.
@@ -122,14 +123,15 @@ aus, auch wenn alles klappt.
 | | Doorbell G4 | Übrige Kameras |
 |---|:---:|:---:|
 | Livebild bis 1080p mit Ton | ✅ | ✅ |
-| Bewegung | ✅ | ✅ ¹ |
+| Bewegung | ✅ ¹ | ✅ ¹ |
 | Letztes Bild | ✅ | ✅ |
 | Klingeln | ✅ | – |
-| Gesicht erkannt | ✅ | – |
+| Gesicht erkannt | ✅ ¹ | – |
 | Warnung bei schwacher Batterie | ✅ | – |
 | WLAN-Signal | ✅ | ✅ |
 
-¹ Die Bewegungserkennung muss in Aqara Home eingeschaltet sein. Bei experimentellen Kameras nicht sicher.
+¹ Muss in Aqara Home eingeschaltet sein, auch wenn Apple Home Bewegung schon erkennt. Die
+[Dokumentation](https://github.com/SentiQ/homeassistant-aqara-camera-bridge/blob/main/aqara_camera_bridge/DOCS.md#bewegung-und-gesichter) nennt die Schalter. Bei experimentellen Kameras nicht sicher.
 
 In Home Assistant erscheint jede Kamera als zwei Geräte: das Livebild unter **Generic Camera**
 (Allgemeine Kamera), alles andere unter **MQTT**. Ohne die MQTT-Integration gibt es nur das Livebild.
