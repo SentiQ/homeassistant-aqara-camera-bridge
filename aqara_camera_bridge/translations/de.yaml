@@ -31,6 +31,9 @@ configuration:
   create_cameras:
     name: "Kameras automatisch anlegen"
     description: "Legt für jede Kamera einmalig eine Allgemeine Kamera mit Livebild in Home Assistant an. Vorhandene werden erkannt, gelöschte nicht neu angelegt."
+  faces:
+    name: "Namen der Gesichter (G4)"
+    description: "Ein Eintrag je Person in der Form Nummer=Name, zum Beispiel 123456=Anna. Die Nummer zeigt der Sensor „Zuletzt erkannte Person“, nachdem die Klingel die Person erkannt hat."
   language:
     name: "Sprache der Sensornamen"
     description: "auto übernimmt die Sprache von Home Assistant: Deutsch, sonst Englisch."

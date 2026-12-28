@@ -403,6 +403,7 @@ type resource struct {
 	ID    string `json:"resourceId"`
 	Value any    `json:"value"`
 	Time  any    `json:"timeStamp"`
+	Old   any    `json:"oldValue"`
 }
 
 // attributes reads values by name. Only the self-test uses it.

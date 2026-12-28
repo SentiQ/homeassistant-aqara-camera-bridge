@@ -18,12 +18,20 @@ type label struct{ key, de, id, en string }
 var labels = []label{
 	{"klingel", "Klingel", "doorbell", "Doorbell"},
 	{"gesicht", "Gesicht erkannt", "face", "Face recognized"},
+	{"person", "Zuletzt erkannte Person", "last_person", "Last recognized person"},
 	{"batterie", "Batterie schwach", "battery", "Battery low"},
 	{"bewegung", "Bewegung", "motion", "Motion"},
 	{"livebild_aktiv", "Livebild aktiv", "live_view", "Live view active"},
 	{"cloud", "Aqara-Cloud", "cloud", "Aqara cloud"},
 	{"wlan", "WLAN-Signal", "wifi", "Wi-Fi signal"},
 	{"letztes_bild", "Letztes Bild", "last_picture", "Last picture"},
+}
+
+func unknownPerson(lang string) string {
+	if lang == "de" {
+		return "Unbekannt"
+	}
+	return "Unknown"
 }
 
 // labelOf returns the name and the end of the entity id.

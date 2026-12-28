@@ -31,23 +31,24 @@ var debug bool
 func logf(format string, a ...any) { log.Printf(format, a...) }
 
 type options struct {
-	Email        string `json:"email"`
-	Password     string `json:"password"`
-	Region       string `json:"region"`
-	HubIP        string `json:"hub_ip"`
-	DeviceID     string `json:"device_id"`
-	G2HIP        string `json:"g2h_ip"`
-	G2HQuality   string `json:"g2h_quality"`
-	Quality      string `json:"quality"`
-	PollSeconds  int    `json:"poll_seconds"`
-	RingSeconds  int    `json:"ring_live_seconds"`
-	RTSPPassword string `json:"rtsp_password"`
-	MQTTURL      string `json:"mqtt_url"`
-	MQTTUser     string `json:"mqtt_user"`
-	MQTTPassword string `json:"mqtt_password"`
-	CreateCams   bool   `json:"create_cameras"`
-	Language     string `json:"language"`
-	Debug        bool   `json:"debug"`
+	Email        string   `json:"email"`
+	Password     string   `json:"password"`
+	Region       string   `json:"region"`
+	HubIP        string   `json:"hub_ip"`
+	DeviceID     string   `json:"device_id"`
+	G2HIP        string   `json:"g2h_ip"`
+	G2HQuality   string   `json:"g2h_quality"`
+	Quality      string   `json:"quality"`
+	PollSeconds  int      `json:"poll_seconds"`
+	RingSeconds  int      `json:"ring_live_seconds"`
+	RTSPPassword string   `json:"rtsp_password"`
+	MQTTURL      string   `json:"mqtt_url"`
+	MQTTUser     string   `json:"mqtt_user"`
+	MQTTPassword string   `json:"mqtt_password"`
+	CreateCams   bool     `json:"create_cameras"`
+	Language     string   `json:"language"`
+	Faces        []string `json:"faces"`
+	Debug        bool     `json:"debug"`
 }
 
 func env(k, def string) string {
@@ -183,6 +184,7 @@ func serve(ctx context.Context) error {
 	hubs := map[string]*hub{}
 	var pubs []*publisher
 	lang := &language{fixed: o.Language, ha: newHAClient(), path: filepath.Join(dataDir, "language")}
+	faces := parseFaces(o.Faces)
 	perKind := map[*kind]int{}
 	for _, cam := range cams {
 		perKind[cam.kind]++
@@ -211,7 +213,7 @@ func serve(ctx context.Context) error {
 		h := newHub(c, cam, ip, cam.kind.quality(q), filepath.Join(dataDir, snap))
 		hubs[cam.slug] = h
 		p := newPublisher(cam, h, warm)
-		p.lang = lang
+		p.lang, p.faces = lang, faces
 		h.onActive = func(b bool) { p.retain("livebild_aktiv", onOff(b)) }
 		h.onSnapshot = func(b []byte) { p.retain("image", b) }
 		p.retain("livebild_aktiv", onOff(false))

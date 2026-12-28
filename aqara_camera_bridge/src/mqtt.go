@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -14,11 +15,12 @@ type mqttConfig struct{ URL, User, Password string }
 // publisher announces one camera through MQTT discovery. Until start is called
 // it only collects states and writes events to the log.
 type publisher struct {
-	node string
-	dev  camera
-	hub  *hub
-	lang *language
-	warm time.Duration
+	node  string
+	dev   camera
+	hub   *hub
+	lang  *language
+	warm  time.Duration
+	faces map[string]string // names by number of the person
 
 	mu     sync.Mutex
 	client mqtt.Client       // nil without a broker
@@ -85,6 +87,7 @@ func (p *publisher) announce(c mqtt.Client) {
 	if p.dev.kind.bell {
 		add("event", "klingel", map[string]any{"device_class": "doorbell", "event_types": []string{"ring"}})
 		add("event", "gesicht", map[string]any{"icon": "mdi:face-recognition", "event_types": []string{"face"}})
+		add("sensor", "person", map[string]any{"icon": "mdi:account-eye"})
 		add("binary_sensor", "batterie", map[string]any{"device_class": "battery", "entity_category": diag})
 	}
 	add("binary_sensor", "bewegung", map[string]any{"device_class": "motion", "off_delay": 30})
@@ -143,7 +146,35 @@ func (p *publisher) motion() {
 	p.fire("bewegung", "ON")
 }
 
-func (p *publisher) face() { p.fire("gesicht", `{"event_type":"face"}`) }
+// face tells who was recognized. Aqara sends a number, the names come from the
+// option faces.
+func (p *publisher) face(person string) {
+	name := p.faces[person]
+	switch {
+	case person == "":
+		person, name = "0", unknownPerson(p.lang.get(context.Background()))
+	case name == "":
+		name = person
+		logf("%s: face of person %s recognized. To see a name, add %s=Name to the option faces", p.dev.title(), person, person)
+	}
+	b, _ := json.Marshal(map[string]string{"event_type": "face", "person": name, "person_id": person})
+	p.retain("person", []byte(name))
+	p.fire("gesicht", string(b))
+}
+
+// parseFaces reads entries like 123456=Anna.
+func parseFaces(list []string) map[string]string {
+	m := map[string]string{}
+	for _, s := range list {
+		id, name, ok := strings.Cut(s, "=")
+		if id, name = strings.TrimSpace(id), strings.TrimSpace(name); !ok || id == "" || name == "" {
+			logf("option faces: %q is not in the form number=name", s)
+			continue
+		}
+		m[id] = name
+	}
+	return m
+}
 
 func (p *publisher) status(low *bool, rssi string) {
 	if low != nil && p.dev.kind.bell {

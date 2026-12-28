@@ -35,7 +35,7 @@ and say how it went, also if everything works.
 | Motion | ✅ ¹ | ✅ ¹ |
 | Last picture | ✅ | ✅ |
 | Doorbell press | ✅ | – |
-| Face recognised | ✅ ¹ | – |
+| Face recognised, with name | ✅ ¹ | – |
 | Low battery warning | ✅ | – |
 | Wi-Fi signal | ✅ | ✅ |
 
@@ -126,7 +126,7 @@ aus, auch wenn alles klappt.
 | Bewegung | ✅ ¹ | ✅ ¹ |
 | Letztes Bild | ✅ | ✅ |
 | Klingeln | ✅ | – |
-| Gesicht erkannt | ✅ ¹ | – |
+| Gesicht erkannt, mit Namen | ✅ ¹ | – |
 | Warnung bei schwacher Batterie | ✅ | – |
 | WLAN-Signal | ✅ | ✅ |
 

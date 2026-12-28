@@ -31,6 +31,9 @@ configuration:
   create_cameras:
     name: "Add cameras automatically"
     description: "Adds a Generic Camera with live view to Home Assistant once for each camera. Existing ones are recognized, deleted ones are not added again."
+  faces:
+    name: "Names of faces (G4)"
+    description: "One entry per person in the form number=name, for example 123456=Anna. The sensor “Last recognized person” shows the number once the doorbell has recognized the person."
   language:
     name: "Language of the sensor names"
     description: "auto follows the language of Home Assistant: German, otherwise English."

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -15,10 +16,12 @@ const (
 	traitLowBatt  = "1.147.32969"
 	traitWifiRSSI = "1.171.20119"
 
-	resMotion = "13.9.85"
-	resLinger = "13.10.85" // somebody stays at the door
-	resRing   = "13.12.85" // bell_ring in the Aqara Open API
-	resFace   = "13.95.85"
+	resPIR  = "3.23.85"  // infrared motion sensor of the G4, seen on a real one
+	resRing = "13.12.85" // bell_ring in the Aqara Open API
+	resFace = "13.95.85" // number of the person, 0 if unknown
+
+	// faceDetail is no id of Aqara: value and previous value of resFace.
+	faceDetail = "face"
 
 	resPIRRecord = "4.86.85" // G4: without it the doorbell reports no motion
 	resMotionOn  = "14.70.85"
@@ -33,7 +36,7 @@ const (
 type eventSink interface {
 	ring()
 	motion()
-	face()
+	face(person string) // empty if unknown
 	status(lowBattery *bool, rssi string)
 	online(bool)
 }
@@ -44,6 +47,7 @@ type eventSink interface {
 type watcher struct {
 	seen     map[string]seenValue
 	lastRing time.Time
+	lastFace time.Time // last known person
 	sink     eventSink
 	kind     *kind
 }
@@ -56,6 +60,7 @@ type seenValue struct {
 const (
 	maxPollGap    = 90 * time.Second
 	ringDebounce  = 8 * time.Second // one press shows up in two values
+	faceDebounce  = time.Minute     // a known person is followed by a 0
 	statusEvery   = 10 * time.Minute
 	maxPollPeriod = 2 * time.Minute
 )
@@ -65,6 +70,7 @@ func (w *watcher) update(now time.Time, values map[string]string) {
 		w.seen = map[string]seenValue{}
 	}
 	fired := map[string]bool{}
+	faceBefore, _, _ := strings.Cut(w.seen[faceDetail].v, "|")
 	for id, v := range values {
 		old, known := w.seen[id]
 		w.seen[id] = seenValue{v, now}
@@ -86,8 +92,32 @@ func (w *watcher) update(now time.Time, values map[string]string) {
 		}
 	}
 	if fired[resFace] {
-		w.sink.face()
+		w.face(now, faceBefore, values[faceDetail])
 	}
+}
+
+// face finds out who was recognized. The number of a person may be replaced by
+// 0 before the next poll, then it is still there as the previous value.
+func (w *watcher) face(now time.Time, before, detail string) {
+	person, previous, _ := strings.Cut(detail, "|")
+	if person == "" && previous != before {
+		person = previous
+	}
+	if person != "" {
+		w.lastFace = now
+	} else if now.Sub(w.lastFace) < faceDebounce {
+		return
+	}
+	w.sink.face(person)
+}
+
+// personOf returns the number of a person, empty for none.
+func personOf(v any) string {
+	s := strings.TrimSpace(fmt.Sprint(v))
+	if v == nil || s == "0" || len(s) > 64 {
+		return ""
+	}
+	return strings.ReplaceAll(s, "|", " ")
 }
 
 // stamp combines value and time, so that a repeated equal value still counts.
@@ -180,6 +210,9 @@ func readEvents(ctx context.Context, c *cloud, cam camera) (map[string]string, e
 	}
 	for _, r := range rs {
 		out[r.ID] = stamp(r.Value, r.Time)
+		if r.ID == resFace {
+			out[faceDetail] = personOf(r.Value) + "|" + personOf(r.Old)
+		}
 	}
 	return out, nil
 }

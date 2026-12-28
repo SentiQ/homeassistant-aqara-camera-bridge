@@ -79,6 +79,16 @@ Apple Home detects motion by itself. For Home Assistant, detection has to be swi
 - **Faces on the G4:** More Settings → Detection → Face Recognition.
 - **Other cameras:** switch on motion detection.
 
+**Which face was it?** The sensor “Last recognized person” of the G4 shows it. Aqara only sends a
+number for each person saved in Aqara Home, not the name. To see names:
+
+1. Let the doorbell recognize the person once. The sensor then shows the number.
+2. Add `number=name` to the option “Names of faces”, for example `123456=Anna`.
+3. Restart the app. From the next time on the name appears.
+
+“Unknown” means that a face was seen, but Aqara did not send a number. For automations, use the
+event “Face recognized” with its attribute `person`.
+
 The log of this app says at the start which of these is switched off. The menus may be named a
 little differently depending on the version of the app.
 
@@ -199,6 +209,16 @@ Apple Home erkennt Bewegung selbst. Für Home Assistant muss die Erkennung zusä
   Energiesparmodus ausgeschaltet lassen. Das kostet Batterie.
 - **Gesichter bei der G4:** Weitere Einstellungen → Erkennung → Gesichtserkennung.
 - **Übrige Kameras:** die Bewegungserkennung einschalten.
+
+**Welches Gesicht war es?** Das zeigt der Sensor „Zuletzt erkannte Person“ der G4. Aqara schickt
+zu jeder in Aqara Home angelegten Person nur eine Nummer, keinen Namen. So siehst du Namen:
+
+1. Lass die Klingel die Person einmal erkennen. Der Sensor zeigt danach die Nummer.
+2. Trage in der Option „Namen der Gesichter“ `Nummer=Name` ein, zum Beispiel `123456=Anna`.
+3. Starte die App neu. Ab der nächsten Erkennung erscheint der Name.
+
+„Unbekannt“ heißt: Es wurde ein Gesicht gesehen, aber Aqara hat keine Nummer geschickt. Nutze für
+Automationen das Ereignis „Gesicht erkannt“ mit seinem Attribut `person`.
 
 Das Protokoll dieser App nennt beim Start, was davon ausgeschaltet ist. Die Menüs können je nach
 Version der App etwas anders heißen.

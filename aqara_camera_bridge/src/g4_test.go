@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -137,11 +138,14 @@ func TestRejectedLoginAndExpiredToken(t *testing.T) {
 	}
 }
 
-type countSink struct{ rings, motions int }
+type countSink struct {
+	rings, motions int
+	faces          []string
+}
 
 func (c *countSink) ring()                { c.rings++ }
 func (c *countSink) motion()              { c.motions++ }
-func (c *countSink) face()                {}
+func (c *countSink) face(p string)        { c.faces = append(c.faces, p) }
 func (c *countSink) status(*bool, string) {}
 func (c *countSink) online(bool)          {}
 
@@ -150,13 +154,13 @@ func TestEvents(t *testing.T) {
 	w := &watcher{sink: s, kind: kinds[0]}
 	now := time.Now()
 	step := func(d time.Duration, v map[string]string) { now = now.Add(d); w.update(now, v) }
-	step(0, map[string]string{traitButton: "1@1", resMotion: "a"})
-	step(5*time.Second, map[string]string{traitButton: "1@1", resMotion: "a"})
+	step(0, map[string]string{traitButton: "1@1", resPIR: "a"})
+	step(5*time.Second, map[string]string{traitButton: "1@1", resPIR: "a"})
 	if s.rings+s.motions != 0 {
 		t.Fatal("old events fired")
 	}
-	step(5*time.Second, map[string]string{traitButton: "1@2", resMotion: "a"})
-	step(5*time.Second, map[string]string{traitButton: "1@2", resRing: "x", resMotion: "b"})
+	step(5*time.Second, map[string]string{traitButton: "1@2", resPIR: "a"})
+	step(5*time.Second, map[string]string{traitButton: "1@2", resRing: "x", resPIR: "b"})
 	if s.rings != 1 || s.motions != 1 {
 		t.Fatal(s)
 	}
@@ -167,6 +171,38 @@ func TestEvents(t *testing.T) {
 	step(5*time.Second, map[string]string{traitButton: "1@4"})
 	if s.rings != 2 {
 		t.Fatal(s)
+	}
+}
+
+func TestFaces(t *testing.T) {
+	const anna, ben = "912345678901234567", "42"
+	for _, c := range []struct {
+		name  string
+		polls []string // value|previous value, one per poll
+		want  string
+	}{
+		{"person stays", []string{"|", anna + "|"}, anna},
+		{"replaced by 0 before the poll", []string{"|", "|" + anna}, anna},
+		{"replaced by 0 after the poll", []string{"|", anna + "|", "|" + anna}, anna},
+		{"unknown", []string{"|", "|"}, "?"},
+		{"other person between two polls", []string{"|", anna + "|", "|" + ben}, anna + " " + ben},
+	} {
+		s := &countSink{}
+		w := &watcher{sink: s, kind: kinds[0]}
+		now := time.Now()
+		for i, p := range c.polls {
+			now = now.Add(5 * time.Second)
+			w.update(now, map[string]string{resFace: fmt.Sprint("x@", i), faceDetail: p})
+		}
+		if got := strings.Join(s.faces, " "); got != strings.ReplaceAll(c.want, "?", "") || len(s.faces) == 0 {
+			t.Errorf("%s: %q, want %q", c.name, s.faces, c.want)
+		}
+	}
+	if s := personOf(json.Number(anna)); s != anna {
+		t.Error(s)
+	}
+	if m := parseFaces([]string{" 42 = Ben Beispiel", "nonsense"}); len(m) != 1 || m["42"] != "Ben Beispiel" {
+		t.Error(m)
 	}
 }
 

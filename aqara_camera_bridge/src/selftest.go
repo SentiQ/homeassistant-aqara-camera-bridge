@@ -192,7 +192,7 @@ func probeEvents(ctx context.Context, c *cloud, cam camera) map[string]string {
 			note(t.Path, t.Value, t.Time)
 		}
 	}
-	for _, id := range []string{resMotion, resLinger, resRing, resFace, resCamMotion, "3.22.85", "13.25.85", "13.1.85"} {
+	for _, id := range []string{resPIR, resRing, resFace, resCamMotion, "3.22.85", "13.25.85", "13.1.85"} {
 		rs, err := c.resources(ctx, cam.DID, id)
 		if err != nil {
 			wireLog("event %s: %v", id, err)

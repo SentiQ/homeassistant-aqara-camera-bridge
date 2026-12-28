@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Fixed: the G4 did not report motion. The app asked for the wrong value. The right one was found on a real doorbell
+- G4: the new sensor "Last recognized person" shows who was recognized. Aqara only sends a number, the new option `faces` turns it into a name. The event "Face recognized" carries the name as well, for automations
+- G5 Pro: also uses the infrared motion sensor (not tested)
+
 ## 0.6.2
 
 - The log tells when motion detection or face recognition is switched off in the Aqara app. The camera then reports nothing, and Home Assistant shows no motion

@@ -26,7 +26,7 @@ func TestEndToEnd(t *testing.T) {
 	g.ringTime.Store(1000)
 	dir := t.TempDir()
 	o, _ := json.Marshal(map[string]any{"email": "a@b.c", "password": "pw", "hub_ip": "127.0.0.1", "poll_seconds": 3,
-		"ring_live_seconds": 10, "mqtt_url": broker})
+		"ring_live_seconds": 10, "mqtt_url": broker, "faces": []string{"912345678901234567=Anna"}})
 	_ = os.WriteFile(dir+"/options.json", o, 0o600)
 
 	var mu sync.Mutex
@@ -102,9 +102,20 @@ func TestEndToEnd(t *testing.T) {
 
 	before := g.sessions.Load()
 	g.ringTime.Store(2000)
+	g.pirAt.Store(5)
+	g.faceAt.Store(5)
 	time.Sleep(6 * time.Second)
 	if v := find("/klingel"); len(v) != 1 || v[0] != `{"event_type":"ring"}` {
 		t.Error("ring", v)
+	}
+	if v := find("/bewegung"); len(v) != 1 || v[0] != "ON" {
+		t.Error("G4 motion", v)
+	}
+	if v := find("/gesicht"); len(v) != 1 || v[0] != `{"event_type":"face","person":"Anna","person_id":"912345678901234567"}` {
+		t.Error("face", v)
+	}
+	if v := find("/person"); len(v) == 0 || v[0] != "Anna" {
+		t.Error("person", v)
 	}
 	if g.sessions.Load() != before+1 {
 		t.Error("no live view after the bell")

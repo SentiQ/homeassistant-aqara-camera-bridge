@@ -1,5 +1,5 @@
 name: Aqara Camera Bridge
-version: "0.6.2"
+version: "0.7.0"
 slug: aqara_camera_bridge
 url: https://github.com/SentiQ/homeassistant-aqara-camera-bridge
 image: ghcr.io/sentiq/aqara-camera-bridge
@@ -22,6 +22,7 @@ options:
   poll_seconds: 5
   ring_live_seconds: 30
   create_cameras: true
+  faces: []
   language: auto
 schema:
   email: str
@@ -35,6 +36,8 @@ schema:
   poll_seconds: int(3,60)
   ring_live_seconds: int(0,120)
   create_cameras: bool
+  faces:
+    - match(^\s*\d+\s*=.*\S.*$)
   language: list(auto|de|en)?
   rtsp_password: password?
   mqtt_url: str?
